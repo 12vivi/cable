@@ -85,7 +85,7 @@ target Session scoped react ── share(1..5) ──▶ one durable delivery
 - skip、低分未准入和未引用候选都保持用户侧静默；skip 不 ACK，候选仍 pending。
 - Drift 使用同一 typed share/skip 和 durable delivery 链；旧 schema 中已丢失正文且无法证明 provider effect 的 `ready_for_delivery` orphan 只逻辑 invalidated，禁止猜测重发。
 - 配置 target 后 Wake 读取目标 Session 历史与记忆，但 `memory_write=false`，临时 input/reasoning 不写 messages；仅 provider delivered 的 proactive assistant 追加到目标 Session，并携带 `message_push`、evidence 与 source refs 投影。
-- fixture 必须覆盖 20 条未回复 proactive 后的 `u → a`：Session 保留全部 22 条消息，Akasha 只把 `u → a` 形成一个普通 interaction，20 条 proactive 不被并入。
+- fixture 必须覆盖 20 条未回复 proactive 后的 `u → a`：Session 保留全部 22 条消息，cable 只把 `u → a` 形成一个普通 interaction，20 条 proactive 不被并入。
 
 ## 2. Change intent
 

@@ -108,7 +108,7 @@ Gate 报告。分支名、PR 号和浮动 ref 不能代替 commit。
 | C05 | Validation / Health / Incident 分离与 runtime inspection 数据模型 | `READY` | inspection 查询面与 full-fleet health 场景 |
 | C06 | generation `data_root`、workspace roots 与 candidate 隔离 | `READY` | 复制 workspace write-set 验证 |
 | C07 | typed Tool 六段链与 exactly-once result | `READY` | Tool 组合 Gate 纳入最终 exact lock |
-| C08 | prepared context、Memory capability 与原子 assistant metadata commit | `READY` | Akasha/Observe/Emotion 组合 Gate |
+| C08 | prepared context、Memory capability 与原子 assistant metadata commit | `READY` | cable/Observe/Emotion 组合 Gate |
 | C09 | Skill / Drift skill / Dashboard generation 投影 | `READY` | 全量插件 collision、dispose、artifact immutability |
 | C10 | passive WebUI stable snapshot E2E | `READY` | 最终全量 WebUI-only E2E |
 
@@ -122,7 +122,7 @@ Gate 报告。分支名、PR 号和浮动 ref 不能代替 commit。
 | C14 | inbound/outbound channel capability | `READY` | `5e58d38d` 已在 `fc1a2a76` 基础上补齐 exact-binding control、typed turn presentation、EventBus owner-task bridge、provider identity 与同步 snapshot claim；`4d6459ff` 已把 Core built-in Channel 发布到 committed catalog/Host，并物理删除 MessagePush/Bus/Channel legacy delivery fallback，299 个组合回归与 BasedPyright 通过。待旧测试 oracle 对账与最终 E3 才进入 `READY` | Feishu / QQBot |
 | C15 | timer / proactive source / turn enqueue capability | `READY` | Core `78e50d4d` 已修复 candidate/formal Root 重建时 proactive/private/background catalog 的 exact Root payload 替换；Calendar `654d078d`、Feed `b4a8626`、Steam `2c492d7`、Fitbit `f3fd6ee` 已证明 exact committed source/MCP binding、candidate recording 零凭证/远端写入、typed empty/items/failure 与 ActivityHost cleanup。待最终 fixed-clock E3 | Calendar、Feed、Steam、Fitbit |
 | C16 | v3 admission/lifecycle 收口 | `READY` | `4ba266ad` 已通过独立 review；non-callable listener、spawn coroutine、apply signature、wrong-task lifecycle 全部 fail-loud，malformed admission 零 data-dir 写入 | Core |
-| C17 | mobile UI/query capability | `READY` | `2c6e4f71` + `b173f551` 已通过独立 review；activation token、strict JSON、candidate 不发布与 exact lease 已由 372 个集成回归、Basedpyright/compileall/diff-check 验证，待 Akasha/Observe 迁移后进入 E1/E4 | Akasha / Observe |
+| C17 | mobile UI/query capability | `READY` | `2c6e4f71` + `b173f551` 已通过独立 review；activation token、strict JSON、candidate 不发布与 exact lease 已由 372 个集成回归、Basedpyright/compileall/diff-check 验证，待 cable/Observe 迁移后进入 E1/E4 | cable / Observe |
 | C18 | Core-private v3 generation metadata | `READY` | `2d9fb408` 已通过独立 review；v3 stable load、candidate clone 与 formal rebuild 不再构造或读取 `PluginContext`，59 loader + 208 Manager/hot-reload 回归通过 | Core |
 | C19 | full-fleet Health/Incident/Topology inspection | `READY` | stable lease 按插件投影 current Fiber/Health、累计与 bounded Incident、Topology；active/inactive v3 inspection 与 kernel/protocol 回归通过，独立 review 的 inactive projection P1 已关闭 | 全量 runtime |
 | C20 | Proactive 私有兼容岛 | `READY` | Core `1968e503` 已把 Default/Wake 六个内建 module 收进 Core-private catalog/Host；跨 publication tx reload/rollback、lexical symlink admission 与 kernel start failure 的 exact ownership 已闭合。独立复审无 P0/P1，主任务复跑 4 个关键 mutant，累计 private/Manager/hot-reload/ActivityHost 回归与 Pyright 0 通过，待 E3 fixed-clock/recording Gate | Default/Wake Proactive |
@@ -130,7 +130,7 @@ Gate 报告。分支名、PR 号和浮动 ref 不能代替 commit。
 | C22 | static v3 artifact manifest / install staging | `READY` | 集成 head `3e1f5c10`（独立复审 head `b6967d13`）已在 import 前校验 identity/runtime/validation、custom entrypoint 与 C12/C13 descriptor，不成功 staging 不创建正式 data/artifact/pointer；Calendar `654d078d` 已由真实 Host 消费 exact staged `.venv/bin/python`，manifest/apply/runtime identity 一致且候选排除 credential/receipt；待全部 external v3 与最终 artifact Gate | Calendar MCP / 全部 external v3 |
 | C23 | Core-owned Channel attachment artifact / Session binding | `READY` | `0bd2d928` 已完成 immutable opaque artifact、fixed-ID resumable Mobile import、SessionDB 原子 message binding、exact fd read lease、无自动 GC 与目录/SQLite 可恢复备份；Mobile 114、Bus/lifecycle/Host 124、最终 ownership 聚焦 201 tests、Basedpyright 0，独立 review 无 P0/P1；待 Feishu/QQ 与复制 workspace E3/E4 进入 `READY` | Feishu / QQBot / Core channels |
 | C24 | read-only existing Session projection | `READY` | Core `cb2011b4` formal 只经 `get_existing` 返回 detached snapshot，candidate 同名 Service 调用即 fail-loud；Status Commands `eb245ad` 的真实 active compaction ledger 同时驱动 committed command 与 Mobile query，查询前后 `sessions.db*` 摘要不变。Core 38、插件 6、面板 7 tests、Pyright/contract/compileall/diff-check 通过；待 E3 复制 workspace | Status Commands |
-| C25 | explicit interaction undo coordinator | `READY` | Core `b58b7905` + Plugin Undo `7b0e4cd` 已通过独立复审：destructive owner、latest interaction/active/pending-compaction fence、SQLite backup、Default Memory durable receipt、Akasha source gate、进程内取消与 Core 重启重放均闭合；`/undo` 已回显可恢复 backup 与强制存在的 compaction cursor receipt。Core 6、插件 Manager 4、既有 Memory/Akasha/SessionStore 回归与 Pyright/contract/compileall/diff-check 通过，待 E1/E3 copied-workspace Gate | Plugin Undo |
+| C25 | explicit interaction undo coordinator | `READY` | Core `b58b7905` + Plugin Undo `7b0e4cd` 已通过独立复审：destructive owner、latest interaction/active/pending-compaction fence、SQLite backup、Default Memory durable receipt、cable source gate、进程内取消与 Core 重启重放均闭合；`/undo` 已回显可恢复 backup 与强制存在的 compaction cursor receipt。Core 6、插件 Manager 4、既有 Memory/cable/SessionStore 回归与 Pyright/contract/compileall/diff-check 通过，待 E1/E3 copied-workspace Gate | Plugin Undo |
 | C26 | exact programmatic Turn / v3 Tool catalog | `READY` | Core `7d68020a` + `2f1f304a` 已建立 Root-local Tool catalog、exact generation handler、invocation-scoped programmatic Turn port 与主服务/stdio 启动前 owner binding；整张 candidate snapshot 均不取得 Turn port且不发布 Tool，durable Session 只可由同一 plugin/job 跨 invocation 复用，`submitting/admitted` receipt 与 typed pre-admission/uncertain failure 防止失败、取消及进程崩溃后重复 Turn；post-persist start failure 会把 durable Turn 收束为 failed、释放 active owner 并保留 manual-reconcile receipt。GitHub Watcher `aea802c` 已纯 v3，exact Core Gate 完成初始正式 job 准入 Turn、candidate 零外部效果与晋升后 exact generation job 再准入 Turn；312 个 Core 回归、45 个插件测试、Pyright/compileall/diff-check 通过，待 E3 controlled repository Gate | GitHub Watcher |
 
 实现原则：C11～C17、C21～C22 只由表中的首个真实 consumer 拉动，不提前复制
@@ -176,7 +176,7 @@ Gate 报告。分支名、PR 号和浮动 ref 不能代替 commit。
 |---|---|---|---|---|
 | Daynight Gate | proactive module / prompt gate | C15 | `READY` | plugin `07c2bfe`；external production 已无 `proactive_v2` import，真实 Manager/ActivityHost exact lease、配置行为、dispose、contract 与 Pyright 已通过，待 E3 |
 | Emotion | Dashboard、mobile、Drift Skill、proactive module、job/LLM | C09/C15/C17/C21 | `READY` | plugin `201ff1e`；external production 已无 `proactive_v2` import，candidate 不写正式数据，formal exact Root 冻结 UI/Skill/proactive/job，领域写集与 receipt 原子提交；真实 Manager 的进程内失败、取消与 Core 进程崩溃重入通过，待 E1/E3 |
-| Plugin Undo | command、显式 interaction 撤销 | C11/C25 | `READY` | Core `b58b7905` + plugin `7b0e4cd` 已把 destructive owner 留在 Core；candidate 调用拒绝、formal `/undo`、backup/事务 fence、Memory/Akasha 恢复与 Core 重启重放均通过，用户响应可直接审阅 backup 与 cursor，待 E1/E3 copied-workspace Gate |
+| Plugin Undo | command、显式 interaction 撤销 | C11/C25 | `READY` | Core `b58b7905` + plugin `7b0e4cd` 已把 destructive owner 留在 Core；candidate 调用拒绝、formal `/undo`、backup/事务 fence、Memory/cable 恢复与 Core 重启重放均通过，用户响应可直接审阅 backup 与 cursor，待 E1/E3 copied-workspace Gate |
 | Observe | Dashboard、mobile、committed event observers | C02/C17 | `READY` | plugin `bac337f` 已完成 pure-v3 typed committed observers、generation-owned workspace、Dashboard/Mobile exact binding、candidate discard/formal rebuild 与全局错误 hook 逆序清理；按插件 CI 入口复跑 15 tests 通过，独立实现复审无 P0/P1。待 E1 exact lock 与复制 workspace write-set Gate |
 | Setup Helper | command | C11 | `READY` | Core `78e50d4d` + plugin `65770db`；`/chatid` 与 `/myid` 走 committed registry，在 Session/模型 admission 前短路，installed candidate→formal 晋升与 Root/validation cleanup 已通过，待 E3 |
 | Status Commands | mobile、command、只读 Session projection | C11/C17/C24 | `READY` | Core `cb2011b4` + plugin `eb245ad`；真实 Manager command/Mobile/ledger oracle 通过，待 E3 复制 workspace |
@@ -192,7 +192,7 @@ Gate 报告。分支名、PR 号和浮动 ref 不能代替 commit。
 
 | 插件实现 | 目标 | 依赖 Core seam | 状态 | 最终组合批次 |
 |---|---|---|---|---|
-| Akasha | pure v3，保持 Memory engine、Dashboard 与 mobile recall | C08/C17/C18 | `READY` | Core `713c6d9d` 已完成 tool-chain sidecar、pure-v3 lifecycle/Mobile/Dashboard、统一 memory root、symlink fail-loud 与 bounded Mobile Inspector detail；独立复审无 P0/P1，48 个 Memory/Inspector/Akasha 回归、5 个 Mobile Node tests、Pyright 0 errors、compileall/diff-check 通过。待 E1/E4 copied-workspace Gate |
+| cable | pure v3，保持 Memory engine、Dashboard 与 mobile recall | C08/C17/C18 | `READY` | Core `713c6d9d` 已完成 tool-chain sidecar、pure-v3 lifecycle/Mobile/Dashboard、统一 memory root、symlink fail-loud 与 bounded Mobile Inspector detail；独立复审无 P0/P1，48 个 Memory/Inspector/cable 回归、5 个 Mobile Node tests、Pyright 0 errors、compileall/diff-check 通过。待 E1/E4 copied-workspace Gate |
 | Default Proactive | v3 薄入口 + 原内部 runtime | C15/C20 | `PRIVATE_LEGACY_RUNTIME` | Core `1968e503`；只允许 default family 的 exact Core-private catalog/Host 使用，外部同名/re-export/symlink fail-loud，待 E3/E4 |
 | Proactive Flow | Default 族私有实现 | C20 | `PRIVATE_LEGACY_RUNTIME` | Core `1968e503`；仅作为 default family 私有 member，待 E3/E4 |
 | Drift Flow | Default 族私有实现 | C20 | `PRIVATE_LEGACY_RUNTIME` | Core `1968e503`；仅作为 default family 私有 member，待 E3/E4 |
@@ -250,7 +250,7 @@ GitHub Watcher 只以上述 canonical source exact head 进入最终 fleet lock�
 
 | 批次 | 一次覆盖的组合 | 主要 oracle | 运行时机 |
 |---|---|---|---|
-| E1 Passive/Data/Mobile | Akasha、Default Memory、Citation、Meme、Emotion、Observe、Proactive Feedback、Plugin Undo | prompt/recall/metadata/media、bounded mobile query/lease、SessionDB 普通 append-only；显式 `/undo` 按 `control_turn_id` 原子删除完整 interaction、embedding/reference 协调与恢复；Akasha/plugin-data write-set | 被动与数据族全部 `CANDIDATE` 后一次 |
+| E1 Passive/Data/Mobile | cable、Default Memory、Citation、Meme、Emotion、Observe、Proactive Feedback、Plugin Undo | prompt/recall/metadata/media、bounded mobile query/lease、SessionDB 普通 append-only；显式 `/undo` 按 `control_turn_id` 原子删除完整 interaction、embedding/reference 协调与恢复；cable/plugin-data write-set | 被动与数据族全部 `CANDIDATE` 后一次 |
 | E2 Tool/MCP/Process | Restore、Safety、Loop Guard、Calendar/Feed/Fitbit/Steam | transform→authorize→invoke、readiness、端口、取消、process cleanup、受控外部只读调用 | MCP/process 族全部 `CANDIDATE` 后一次 |
 | E3 Fleet/Channel/Proactive | Commands、Feishu/QQBot recording adapters、Daynight、Emotion、Calendar/Feed/Fitbit/Steam sources、Huayue Skills、Default/Wake 薄入口 | full boot、catalog、candidate discard/promote、reload；loopback channel 正向收发；固定时钟/模型/sink 的 enabled proactive empty/skip/source/model/delivery/restart | 全插件接线完成后一次 |
 | E4 Production Rehearsal | E1～E3 的 exact heads + 复制的真实 workspace，WebUI-only | DB integrity、完整 write-set、artifact/pointer、restart、stop cleanup、恢复证据 | 删除 v2 后最终一次 |
@@ -280,10 +280,10 @@ hua-home 正式切换不是本清单的一部分，必须另行获得维护者�
 | 状态 | 正常允许变化 | 本迁移禁止变化 | 恢复/验收证据 |
 |---|---|---|---|
 | `sessions.db/messages` | E1/E4 测试 session 只追加测试 user/assistant rows | 既有正文 UPDATE/DELETE、跨 session 混写 | SQLite backup、integrity、row/write-set、session identity |
-| Plugin Undo interaction | 只在 disposable copy 上由显式 `/undo` 和精确 `control_turn_id` 操作；删除前生成不可覆盖的完整 SessionDB backup；同一事务删除完整 user+assistant interaction 及匹配 `message_embeddings` 并回滚 cursor；Memory2 通过 superseded/active 与 `memory_replacements` 留替代证据；Akasha/pending 旧引用失效或重建 | 普通 turn 删除、仅删一侧 message、错误身份/cascade、覆盖旧 backup、硬删 Memory2 事实、遗留 Akasha/pending 引用、部分失败伪装成功；非目标 message、附件与 `seq` high-water 不得变化 | backup 路径与完整性、目标/保留 message IDs、embedding 差集、旧/新 cursor、非目标 rows/附件/`seq`、memory replacement、Akasha/pending 结果、audit 与失败恢复 |
+| Plugin Undo interaction | 只在 disposable copy 上由显式 `/undo` 和精确 `control_turn_id` 操作；删除前生成不可覆盖的完整 SessionDB backup；同一事务删除完整 user+assistant interaction 及匹配 `message_embeddings` 并回滚 cursor；Memory2 通过 superseded/active 与 `memory_replacements` 留替代证据；cable/pending 旧引用失效或重建 | 普通 turn 删除、仅删一侧 message、错误身份/cascade、覆盖旧 backup、硬删 Memory2 事实、遗留 cable/pending 引用、部分失败伪装成功；非目标 message、附件与 `seq` high-water 不得变化 | backup 路径与完整性、目标/保留 message IDs、embedding 差集、旧/新 cursor、非目标 rows/附件/`seq`、memory replacement、cable/pending 结果、audit 与失败恢复 |
 | `memory2.db` / Markdown | 仅显式测试策略允许的新增 | 既有事实覆盖、删除、自动清理 | 前后摘要、表计数、档案备份 |
 | `consolidation_writes.db` | 测试 compaction source 追加幂等 receipt | 既有 receipt 删除、同 key 内容漂移、跨库失配 | integrity、source_ref/kind、payload 与 source-plan digest |
-| Akasha sidecars | disposable copy 可按固定输入重建 | 正式 sidecar 写入或残缺图替代成功 | 输入 hash、embedding coverage、parity |
+| cable sidecars | disposable copy 可按固定输入重建 | 正式 sidecar 写入或残缺图替代成功 | 输入 hash、embedding coverage、parity |
 | plugin-data | 测试 generation 在自己 root 内增加 | candidate 写 stable root、卸载删数据 | 路径归属、tree digest、candidate discard |
 | proactive/wake/drift DB 与 Markdown | E3/E4 在显式启用时按原状态机更新测试副本；获授权 job 原子更新测试 `PROACTIVE_CONTEXT.md` | schema 偷迁、覆盖规则面板、重复发送、ack/cursor 丢失、提前清 pending | schema/file identity、continuity rows、recording sink、restart parity |
 | plugin artifacts/pointers/runtime journal | 安装事务增加 immutable candidate、journal/rollout fact，提交后改 pointer/manifest | plugin/runtime 改 artifact bytes、失败后残留 pointer、删审计 journal | artifact digest、manifest、journal、rollout fact、stable/latest identity |
@@ -306,7 +306,7 @@ hua-home 正式切换不是本清单的一部分，必须另行获得维护者�
 - [x] W2：以真实 consumer 依次完成 C11～C17、C21～C22；
 - [x] W3：并行迁移 lifecycle/metadata/command 插件；
 - [x] W4：并行迁移 MCP/process/channel 插件；
-- [x] W5：迁移 Akasha、Proactive Feedback，并建立 C20；
+- [x] W5：迁移 cable、Proactive Feedback，并建立 C20；
 - [x] W6：执行 A～I 删除批次，运行 production v2 consumer scan；
 - [x] W7：集中运行 E1～E3，关闭所有行为差异；
 - [x] W8：执行 J、运行 E4 与独立只读 review；

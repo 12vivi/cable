@@ -10,7 +10,7 @@
 
 插件已经能用 `provide` 表达互斥能力，用全局 Tool catalog 表达可调用工具，但消费者只能按
 工具名字耦合具体 provider。Memory 只是第一个暴露问题的例子：Wake 需要“当前 Memory
-provider 选择暴露的召回 Tool”，不应 import Akasha，也不应让 Core 新建 memory registry。
+provider 选择暴露的召回 Tool”，不应 import cable，也不应让 Core 新建 memory registry。
 
 ## 决定
 
@@ -32,7 +32,7 @@ consumer plugin ── inject A ──▶ tools.from_provide(A) ──▶ tool_a
 消费者从空占位取 Tool 时以 `PROVIDED_TOOL_NOT_BOUND` fail-loud。热更新时解析当前租约保护的
 完整 RuntimeSnapshot，不能只看候选 Root 的局部声明。
 
-Akasha 继续用 `plugin.claim.embedding_memory` 作为空的互斥占位，并另行 provide
+cable 继续用 `plugin.claim.embedding_memory` 作为空的互斥占位，并另行 provide
 `memory.recall.v1`，只把 `recall_memory` 绑定给它。`remember`、`forget` 和诊断 Tool 仍在普通
 catalog 中，不因 Wake 依赖 recall 而一并授权。
 
@@ -50,7 +50,7 @@ Content 使用两个内存 Turn：第一轮读取 MEMORY.md、主动偏好规则
 - Service 仍只表达一项能力；一个插件提供多个能力时使用多个 provide，不把多个 Tool 塞进一个宽接口。
 - Tool 的发现、generation、授权和执行继续由现有全局 catalog 拥有，Service 只提供精确索引。
 - 空占位有明确意义，不需要 nullable Tool、异常捕获惯例或新的 inject 字段。
-- Wake 只依赖能力合同，不知道 Akasha、Calendar、Fitbit 或 Steam 的实现。
+- Wake 只依赖能力合同，不知道 cable、Calendar、Fitbit 或 Steam 的实现。
 
 ## 影响
 
@@ -63,7 +63,7 @@ Content 使用两个内存 Turn：第一轮读取 MEMORY.md、主动偏好规则
 
 - [ ] 冷启动与“稳定 provider + 候选 consumer”热更新都能解析同一绑定 Tool。
 - [ ] 空 provide、重复绑定、跨 owner 绑定全部 fail-loud。
-- [ ] Akasha 只有 `memory.recall.v1` 绑定 `recall_memory`，embedding claim 保持空占位。
+- [ ] cable 只有 `memory.recall.v1` 绑定 `recall_memory`，embedding claim 保持空占位。
 - [ ] Content 第一轮没有 ContextEvent 和外部 Tool；第二轮没有完整 MEMORY.md。
 - [ ] 第二轮预算耗尽后只多一轮 share/skip，成功终态立即结束。
 - [ ] Calendar/Fitbit Alert 和 Fitbit/Steam Context 在重放、过期与终态 ACK 测试中保持唯一 owner。

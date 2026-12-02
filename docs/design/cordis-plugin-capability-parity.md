@@ -105,7 +105,7 @@ wake_proactive
 wake_proactive_flow
 ```
 
-当前 memory engine 是 Akasha。旧 v2 基线由实例 `is_active()` 返回 false；v3 迁移后由
+当前 memory engine 是 cable。旧 v2 基线由实例 `is_active()` 返回 false；v3 迁移后由
 `is_active(ServiceView)` 在 Root 装配前冻结同一事实。两者都要求 `default_memory` 不贡献
 listener、Skill、Dashboard 或写入。因此当前基线是 16 个 loaded implementation、15 个
 有效贡献者。
@@ -303,7 +303,7 @@ parity-run/<run-id>/
 | 对象 | 正常增加或更新 | 逻辑失效 | 物理减少条件 | 验收 owner 与恢复证据 |
 |---|---|---|---|---|
 | `sessions.db/messages`、turn 与 citation metadata | 正常 Turn 按既有事务追加；turn 按状态机更新 | 既有 compaction/interaction 规则 | 只允许用户显式撤销或删除 | SessionStore；完整 rows、write set、interaction snapshot |
-| Akasha sidecar 与 embedding | completed Turn 后按固定输入增加或重建 | source generation fence | 只由明确 rebuild/interaction 撤销流程替换 | Akasha owner；source digest、logical state、recall result |
+| cable sidecar 与 embedding | completed Turn 后按固定输入增加或重建 | source generation fence | 只由明确 rebuild/interaction 撤销流程替换 | cable owner；source digest、logical state、recall result |
 | `memory2.db`、Markdown memory | 既有引擎按事件增加、强化或原子重写 | supersede、consume、terminal | 只按既有 forget/optimizer 协议 | memory owner；before/after、备份、idempotency receipt |
 | `plugin-data/` | active plugin 按自己的 schema 增加或更新 | 插件自行定义 | 普通卸载不得删除；永久删除需独立用户操作 | plugin repository；目录快照、schema、restore smoke |
 | observe/emotion/proactive-feedback DB | Turn 或领域事件增加，状态机更新 | retention/terminal 仅按既有合同 | 没有批准协议时不得自动减少 | 各插件 owner；完整 rows、queue/event receipt |
@@ -330,7 +330,7 @@ parity-run/<run-id>/
 
 | 插件或能力组 | 当前能力 | 必须观察的结果 |
 |---|---|---|
-| Akasha | memory engine、recall/context、after-reasoning feedback、Inspector、rebuild | TurnCommitted 后的 sidecar logical state、recall lanes、citation IDs、source fence、failure recovery |
+| cable | memory engine、recall/context、after-reasoning feedback、Inspector、rebuild | TurnCommitted 后的 sidecar logical state、recall lanes、citation IDs、source fence、failure recovery |
 | default_memory inactive | 已安装但不属于 active engine | active graph 中没有 handler、Skill、UI、trace 或写入；cold-enable 环境另测完整能力 |
 | observe | Turn/Proactive/Retrieval/Memory 事件、global error、writer/retention、desktop/mobile UI | event identity、queue/drop count、DB rows、watermark、retention rollback、hook disposal |
 | plugin_undo | `/undo`、SessionDB 与 memory rollback | dry-run、目标选择、session delete、memory cleanup、部分失败的显式错误；只对复制 DB 运行 |
@@ -384,7 +384,7 @@ DeepSeek Harness 的 `tools/pre-execute` 当前只表达 allow/deny/ask，不拥
 - 纯同步广播使用 emit；异步 listener 注册到 emit 时 fail-loud。
 - listener 只使用 generation 内稳定注册顺序；不引入 priority 或 listener dependency DAG。
 - 同步并发通过受限 ExecutorService 执行纯任务，不在线程中暴露 Context/Fiber。
-- 相互排斥的 provider 使用唯一 service key、显式 config selection 和 load-time conflict check。Akasha 与 default memory 由同一个 memory service 选择，不让两个 provider 同时偷偷生效。
+- 相互排斥的 provider 使用唯一 service key、显式 config selection 和 load-time conflict check。cable 与 default memory 由同一个 memory service 选择，不让两个 provider 同时偷偷生效。
 
 ## 10. 模型行为验证
 
@@ -496,8 +496,8 @@ stable/latest pointer 只恢复代码和运行时选择，不撤销已经发生�
 
 ### Phase 5：迁移 memory provider
 
-- 先保持 Akasha active、default_memory inactive 的当前选择。
-- 分别完成 Akasha active suite 与 default memory cold-enable suite。
+- 先保持 cable active、default_memory inactive 的当前选择。
+- 分别完成 cable active suite 与 default memory cold-enable suite。
 - 不在迁移中顺带改变 memory schema、recall 算法或数据保留。
 
 ### Phase 6：迁移 Wake 与主动执行

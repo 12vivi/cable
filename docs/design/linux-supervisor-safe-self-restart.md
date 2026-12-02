@@ -296,7 +296,7 @@ TERM-ignore、double-fork、`setsid` 和 wrapper 进程必须包含在故障注�
 | 对象 | 正常增加/更新 | 逻辑或物理减少 | Owner 与恢复证据 |
 |---|---|---|---|
 | sessions、turns、messages、附件 | 沿现有业务路径增加或按既有状态机更新 | 本提议无减少权限 | 各现有 repository；重启前后行数、正文与附件引用一致 |
-| memory、Akasha、主动流程、调度、plugin-data | 沿现有 owner 写入 | 本提议无减少权限 | 既有 runtime；重启前后文件/DB 完整性与连续性状态一致 |
+| memory、cable、主动流程、调度、plugin-data | 沿现有 owner 写入 | 本提议无减少权限 | 既有 runtime；重启前后文件/DB 完整性与连续性状态一致 |
 | `config.toml` | 仅现有 settings candidate/原子提交可更新 | 回滚只恢复该事务的备份，不删除其他配置 | settings owner；候选、备份、应用结果和回滚结果可核对 |
 | `migrations.sqlite3` | 正式启动时由 migration owner 追加成功回执 | 本提议无删除或回滚权限 | migration owner；migration ID、账本完整性与前后检查结果 |
 | lock、PID、readiness、socket | 每个进程生命周期创建/替换 | 对应 boot 停止后由生命周期 owner 删除 | 当前 boot ID、持有锁的 FD、PID/pidfd 与端口核对 |

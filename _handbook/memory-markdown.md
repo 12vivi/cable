@@ -62,7 +62,7 @@ system 材料按"会话 + 最新压缩摘要"冻结：同一压缩代内前缀�
 全局主题的 pinned 全文与索引 → 其他项目文件夹清单（不加载，需要时 `rg`）。索引由 frontmatter `description` 自动生成；
 pinned 每组 4000 字，超出截断并提示。不属于项目的会话没有项目段。
 
-agent 用原生 `read_file` / `write_file` / `edit_file` / `shell rg` 读写记忆，不经过证据校验，也不与 Akasha 召回争用同一通道。
+agent 用原生 `read_file` / `write_file` / `edit_file` / `shell rg` 读写记忆，不经过证据校验，也不与 cable 召回争用同一通道。
 
 ## 每轮浮现
 

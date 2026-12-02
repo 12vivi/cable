@@ -43,7 +43,7 @@ workspace 内跨 session 的主动消息 ──►【截至当前时间已经发
 
 主动消息区块陈述已经发送的事实，并明确它不是用户陈述或本轮候选。区块让模型理解自己最近主动和用户聊过什么；曾经聊过什么只是连续性的事实背景，不是内容价值的扣分表。模型每次重新理解当前事件此刻对用户意味着什么，话题、结论或事件相近不自动禁止再次分享，也不预先标记重复、不重要或应跳过。模型始终对用户本人和他在意的一切保持真诚好奇，这种好奇不会因话题已经聊过、结论相同或事件反复发生而耗尽，但也不因此强行提问或打扰。模型继续使用现有 `scratchpad`、调查结果和终态工具自主判断。
 
-初筛后的入选候选如果共同依赖一种内容形态或打扰类型的偏好，而固定记忆和最近上下文没有直接证据，可以生成一个批次级 `preference_probe`。主题兴趣和内容形态偏好是两个独立参考维度，任何一方都不预设 share 或 skip 倾向。正文事实足以解决歧义或上下文已有直接证据时不查询。探针不复述新闻标题；运行时随后执行一次 `intent=interest`、`effect=read_only`、`relevance_floor=strong` 的查询。Akasha 的 strong 只返回超过 `dense_seed_threshold` 的 Dense 证据，不把 Ripple、Graph 或 BlackHole 当作态度依据；其他 memory engine 使用各自拥有的原生强相关阈值。
+初筛后的入选候选如果共同依赖一种内容形态或打扰类型的偏好，而固定记忆和最近上下文没有直接证据，可以生成一个批次级 `preference_probe`。主题兴趣和内容形态偏好是两个独立参考维度，任何一方都不预设 share 或 skip 倾向。正文事实足以解决歧义或上下文已有直接证据时不查询。探针不复述新闻标题；运行时随后执行一次 `intent=interest`、`effect=read_only`、`relevance_floor=strong` 的查询。cable 的 strong 只返回超过 `dense_seed_threshold` 的 Dense 证据，不把 Ripple、Graph 或 BlackHole 当作态度依据；其他 memory engine 使用各自拥有的原生强相关阈值。
 
 ## 4. 查询和边界
 
@@ -71,7 +71,7 @@ workspace 内跨 session 的主动消息 ──►【截至当前时间已经发
 
 1. 单元测试证明两个 section 分开渲染，主动消息带时间和 session，且不会进入被动对话区块。
 2. 单元测试证明主动消息跨 session 可见、未来消息不可见、七天窗口和数量上限生效。
-3. 单元测试证明偏好探针每轮最多执行一次只读查询，Akasha 只返回超过原生阈值的 Dense 证据，其他引擎使用自身原生强相关阈值。
-4. 同一冻结 `sessions.db`、`MEMORY.md`、Akasha 和 Wake reservoir 在 Docker 中回放；base 与 candidate 的已声明差异是新增主动消息区块与单次偏好探针。
+3. 单元测试证明偏好探针每轮最多执行一次只读查询，cable 只返回超过原生阈值的 Dense 证据，其他引擎使用自身原生强相关阈值。
+4. 同一冻结 `sessions.db`、`MEMORY.md`、cable 和 Wake reservoir 在 Docker 中回放；base 与 candidate 的已声明差异是新增主动消息区块与单次偏好探针。
 5. GPT-5.6 重复消息、Kimi K3 连续测评和 Tibo 额度重置分别记录模型的 `scratchpad`、偏好证据、`share/skip`、最终消息与 capture outbox，不把某个主题硬编码成固定结果。
 6. 正式 workspace、正式 Mobile gateway 和正式 server 在验证前后保持不变。

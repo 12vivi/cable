@@ -56,7 +56,7 @@ invariants:
 protected_state:
   - sessions.db messages turns and interaction identity
   - schedules.json schema values recovery and cancellation semantics
-  - memory and Akasha write sets
+  - memory and cable write sets
   - proactive.db wake_proactive.db drift.db and proactive documents
   - spawn_trace.jsonl and subagent-runs retention
   - plugin stable latest generation publication and cleanup

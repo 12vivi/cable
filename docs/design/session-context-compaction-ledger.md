@@ -104,7 +104,7 @@ digest 完全相等；excluded 分支不写 Markdown/receipt，但仍对同一 c
 带非空 64 位小写十六进制约束的最终 schema。
 
 `sessions.last_consolidated` 只表示当前有效 generation，正常提交通过同一事务推进；
-generation 不复用。`sessions.db/messages`、`tool_chain`、embedding 与 Akasha 输入在
+generation 不复用。`sessions.db/messages`、`tool_chain`、embedding 与 cable 输入在
 压缩路径中只追加，不 UPDATE/DELETE 既有正文。
 
 每个 session 的 source plan 使用其 `session_key + created_at` incarnation；重建或同名
@@ -211,7 +211,7 @@ included session 的 committed fact 才能触发 ordinary Markdown plugin 直接
   持久投影不再提供兼容写入口；旧 key 在配置边界 fail-loud 或由一次性迁移移除。
 - 当前 `ContextCompactor` 只表示本合同的 session payload Gate；不再有 query-local
   internal compaction、内部 compact pair 或依赖 assistant metadata 的重放路径。
-- proactive 使用自己的 VEDA/SELF/MEMORY、主动历史和 Akasha lane，不读取 session
+- proactive 使用自己的 VEDA/SELF/MEMORY、主动历史和 cable lane，不读取 session
   compaction summary；summary 不能伪装成用户事实。
 
 ## 8. 恢复、迁移与验收

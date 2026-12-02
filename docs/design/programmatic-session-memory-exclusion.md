@@ -143,6 +143,6 @@ replay：JOIN sessions.metadata（先校验无孤儿消息），统一谓词 or 
    context checkpoint 可推进但 Markdown/PENDING/event 写入为零。
 6. akasha builder 完整重建：命中谓词的 session 产出 0 个学习 turn，排除计数可见；`sessions` 表缺失时 fail-loud，孤儿消息（无 session 行）带上下文 fail-loud；未命中 session 的图与改动前一致。
 7. 记忆写工具在 excluded session 不可用（`disable_memory_writes` 展开为 memory source 的 risk=write 工具名），`recall_memory` 仍可用；插件 generation 更换后旧工具名不会残留。
-8. 检索访问拆分验收：excluded session 的原始历史仍可通过 session history、`search_messages`、`fetch_messages` 访问；该 session 的内容不会通过 Memory2 / Akasha recall 被发现；其他已有长期记忆仍允许当前 turn 只读召回。
+8. 检索访问拆分验收：excluded session 的原始历史仍可通过 session history、`search_messages`、`fetch_messages` 访问；该 session 的内容不会通过 Memory2 / cable recall 被发现；其他已有长期记忆仍允许当前 turn 只读召回。
 9. 普通 session 对照：仍正常学习。
 10. 测试与 Gate 通过，报告与当前源码一致。

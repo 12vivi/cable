@@ -1,10 +1,10 @@
-# Akasha：保持经历演化的成本优化
+# cable：保持经历演化的成本优化
 
 状态：实现、本地完整重建、串行复测和独立概念 Gate 已完成；未部署。源码基线 `adf1ff30`。本文记录实验边界，不把有限语料等价升级为所有输入上的证明。
 
 ## 目标与判断顺序
 
-Akasha 的目标是让有出处的过去经历参与理解当前需要。一个输入既有表面对象，也有使它在此刻出现的语境。歌曲可以连到曾经辨认歌词的过程；睡眠、焦虑与面试可能属于同一段生活。不能先按话题把这种联系删掉，再用更整齐的列表宣布质量提升。
+cable 的目标是让有出处的过去经历参与理解当前需要。一个输入既有表面对象，也有使它在此刻出现的语境。歌曲可以连到曾经辨认歌词的过程；睡眠、焦虑与面试可能属于同一段生活。不能先按话题把这种联系删掉，再用更整齐的列表宣布质量提升。
 
 核心闭环可以写作 `S(t+1) = F(S(t), E(t), feedback(t))`：已经发生的经历塑造当前状态，当前的学习塑造未来。这里需要保留的不只是 top-k，还包括上下文、经验分布、惊奇度、关联竞争、抑制、记忆反馈、时间尺度与后续可塑性。单独查询临时计算 `R(S,q)`，不提交 `F`。
 
@@ -52,11 +52,11 @@ Akasha 的目标是让有出处的过去经历参与理解当前需要。一个�
 | 完整相似分数是否一定应该换索引？ | [To Index or Not to Index](https://arxiv.org/abs/1706.01449) | 先优化完整计算。ANN/top-k 即使保持命中，也可能改变尾部分布与未来学习，本轮不替换 |
 | 动态稀疏图如何兼顾空间与更新？ | [Packed Compressed Sparse Row](https://people.csail.mit.edu/hjxu/papers/pcsr.pdf) | 采用紧凑数值列、复用邻接顺序，未引入整套 PCSR 或重编号逻辑身份 |
 | 不可变值如何共享空间？ | [Enhanced Hash-Consing](https://arxiv.org/abs/1210.1611) | 每个图共享词项计数值，恢复时共享重复来源标签；没有全局常驻缓存 |
-| 跨话题联系有什么认知依据？ | [Temporal Context Model](https://memory.psych.upenn.edu/files/pubs/HowaKaha02.pdf)、[Predictive Map](https://www.nature.com/articles/nn.4650) | 检查经历与状态转移；不把 Akasha 等同于这些模型，也不据此编造个人因果 |
+| 跨话题联系有什么认知依据？ | [Temporal Context Model](https://memory.psych.upenn.edu/files/pubs/HowaKaha02.pdf)、[Predictive Map](https://www.nature.com/articles/nn.4650) | 检查经历与状态转移；不把 cable 等同于这些模型，也不据此编造个人因果 |
 | 怎样复用历史而保住一致快照？ | [SQLite backup](https://www.sqlite.org/backup.html)、[atomic commit](https://www.sqlite.org/atomiccommit.html) | 复制一致快照到私有文件，仅重写变化材料，保留原有完整校验和发布边界 |
 | 数学相同是否必然逐位相同？ | [ExBLAS](https://github.com/riakymch/exblas) | 否。改变求和形状可能改变浮点规约；必须检查长期演化，而非只看单次误差小 |
 
-这些文献提供可检验的假设。没有同条件的 Mem0、Zep 或其他系统任务对照，本轮不宣称 Akasha 从数学上或总体效果上优于它们。
+这些文献提供可检验的假设。没有同条件的 Mem0、Zep 或其他系统任务对照，本轮不宣称 cable 从数学上或总体效果上优于它们。
 
 ## 实现与被拒绝的实验
 
@@ -78,7 +78,7 @@ Akasha 的目标是让有出处的过去经历参与理解当前需要。一个�
 | SessionDB / Message / 固定向量 | 本改动不写入 | 不删除、不迁移 |
 | Turn / feedback / event evidence / recall 历史行 | 从新消费后缀追加；旧事件 hub 编号随容量平移 | 连续路径不删历史；原文件在替换前可恢复 |
 | 图边、hub、时钟、context、burst、metadata | 在私有候选库中整批替换成当前内存状态 | 只删除候选文件内的旧派生表示；最终逻辑图仍含现行全部状态 |
-| 已发布 Akasha 文件 | 校验完成 → file fsync → replace → directory fsync | 替换前失败保留旧文件；替换后失败可能已经发布新文件，重新读取磁盘状态恢复 |
+| 已发布 cable 文件 | 校验完成 → file fsync → replace → directory fsync | 替换前失败保留旧文件；替换后失败可能已经发布新文件，重新读取磁盘状态恢复 |
 
 只读事务先核对出处与配置，再用 SQLite backup 复制同一版本。候选连接关闭逐行外键检查以避免删除 hub 时重复扫描；CHECK/UNIQUE 仍执行，发布前必须通过完整 `foreign_key_check`。不在正式连接上关闭检查。候选失败可留下具名临时文件，沿用原恢复协议。
 
@@ -130,7 +130,7 @@ Akasha 的目标是让有出处的过去经历参与理解当前需要。一个�
 - 概念基线 `pytest -q tests`：47 passed；主工程/tests/场景 pyright、插件边界、yoyo、Control schema、Host Bridge生成物和前端typecheck均通过。
 - Host Bridge检查使用隔离的 `grpcio-tools==1.78.0`，没有修改共享venv。前端复用已有node_modules；没有改生成bundle。
 - 独立 reviewer `/root/akasha_gate`，调度指定 `gpt-5.6-terra / xhigh`。审查产品代码 `37793ba2`，复核场景证据提交 `4794c597`；后者只增加manifest，产品代码相同。结论通过，无剩余must-fix。
-- 审查曾要求补强证据归属：现有运行前manifest固定全部Akasha文件、实际import路径、场景脚本、输入、依赖与BLAS，receipt绑定manifest/result；独立逐文件核对0个不符。原始未绑定run仍保留，不事后伪装其归属。
+- 审查曾要求补强证据归属：现有运行前manifest固定全部cable文件、实际import路径、场景脚本、输入、依赖与BLAS，receipt绑定manifest/result；独立逐文件核对0个不符。原始未绑定run仍保留，不事后伪装其归属。
 - 原始SessionDB和固定Turn输入在实验后重新计算SHA-256，保持不变。实验始终在隔离目录；没有生产发布。
 - 源码回退到 `adf1ff30`，冻结输入与原版引擎仍可重建；schema未变，新快照经旧加载路径可恢复。不得用源码回滚为理由覆盖后续正式学习事实。
 
@@ -146,7 +146,7 @@ Akasha 的目标是让有出处的过去经历参与理解当前需要。一个�
 ```text
 ┌─ Core 事件循环：Web 请求、Probe、连接保活继续执行
 │
-└─ Akasha Task 持有本图锁与 binding，await 后台同步阶段
+└─ cable Task 持有本图锁与 binding，await 后台同步阶段
      └─ S(t) → 准备材料 → 学习 → 耐久发布 S(t+1)
                                       └─ 完成后才准备下一条经历
 ```

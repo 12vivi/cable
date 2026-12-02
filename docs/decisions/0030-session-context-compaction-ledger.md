@@ -70,7 +70,7 @@
    名称明确的独立数据管理协议。
 9. `RECENT_CONTEXT.md`、proactive/Wake 的近期摘要注入、手动 consolidation/cursor API、
    assistant `react_compaction` 持久投影和旧 query-local/internal compactor 路径全部
-   退役。Akasha、MEMORY、SELF 以及完整原始 tool chain 仍由各自 owner 管理；PENDING 只由
+   退役。cable、MEMORY、SELF 以及完整原始 tool chain 仍由各自 owner 管理；PENDING 只由
    0052 的一次性 legacy migration owner 读取和归档。
 
 ```text

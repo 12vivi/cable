@@ -11,7 +11,7 @@
 ## 1. 问题和用户意图
 
 当前项目已经具备显式 workspace、完整被动 turn 生命周期、程序化控制接口和
-Akasha 记忆引擎，但还没有一套能够长期回答以下问题的实验系统：
+cable 记忆引擎，但还没有一套能够长期回答以下问题的实验系统：
 
 > 在不修改 benchmark、隐藏 verifier、模型资源和评分口径的前提下，研究者能否从
 > DeepSeek V4 Flash 的真实 trial 证据中定位 Akasic harness 缺陷，实施通用改进，
@@ -23,14 +23,14 @@ Akasha 记忆引擎，但还没有一套能够长期回答以下问题的实验�
 - 一个 benchmark problem 的一次 attempt 对应一个独立 Docker 容器。
 - 每个容器拥有独立 workspace、HOME、配置、插件目录和运行状态。
 - 容器启动完整 Akasic runtime，通过公开程序化接口提交任务。
-- runtime 使用 Akasha；不加载外部业务插件、MCP、渠道、Wake、Proactive、Drift
+- runtime 使用 cable；不加载外部业务插件、MCP、渠道、Wake、Proactive、Drift
   和 scheduler。
 - 任务结束后先正常排空，再停止但不删除容器和 volume，保留现场用于运行时调查。
 - V4 Flash 只在 scoring trial 中完成 benchmark task，不读取跨任务 trace，不修改
   Akasic harness，也不承担自优化职责。
 - 用户和 Codex 在容器外观察已完成 trial，维护实验 ledger，并在独立 Git worktree
   修改 harness。
-- scoring trial 的 Akasha 不跨问题或 attempt 共享。
+- scoring trial 的 cable 不跨问题或 attempt 共享。
 - 开发主轨固定使用 DeepSeek V4 Flash `reasoning_effort=high`。
 - `max` 仅作为独立对照轨道，不能和 `high` 的结果拼接。
 
@@ -63,7 +63,7 @@ e2b sandbox，并报告每题三次重复的平均 pass@1。页面内嵌原始�
 
 因此，用户给出的 `56.9%` 是正确的 V4 Flash High Terminal-Bench v2.1
 `external_reference`。它仍然不是本项目的 baseline，因为 Artificial Analysis 使用
-Terminus 2，而本项目要测的是 Akasic Core + Akasha。Akasic V4 Flash High baseline
+Terminus 2，而本项目要测的是 Akasic Core + cable。Akasic V4 Flash High baseline
 必须在本设计冻结的协议下实际运行后生成。
 
 [DeepSeek V4 Flash 官方模型卡](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash)
@@ -98,8 +98,8 @@ Terminus 2，而本项目要测的是 Akasic Core + Akasha。Akasic V4 Flash Hig
                              ▼
 ┌──────────────────────────────────────────────────────────────┐
 │ PassiveTurnPipeline                                          │
-│ BeforeTurn → BeforeReasoning/Akasha → Reasoner/tool loop     │
-│ → AfterReasoning/session commit → AfterTurn/Akasha commit    │
+│ BeforeTurn → BeforeReasoning/cable → Reasoner/tool loop     │
+│ → AfterReasoning/session commit → AfterTurn/cable commit    │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -111,7 +111,7 @@ Terminus 2，而本项目要测的是 Akasic Core + Akasha。Akasic V4 Flash Hig
 - [`AgentLoop.process_direct_message`](../../agent/looping/core.py)；
 - [`PassiveTurnPipeline`](../../agent/core/passive_turn.py)；
 - memory provider 解析入口 [`bootstrap/wiring.py`](../../bootstrap/wiring.py)；
-- Akasha runtime [`plugins/akasha/`](../../plugins/akasha/)。
+- cable runtime [`plugins/akasha/`](../../plugins/akasha/)。
 
 当前 owner：
 
@@ -123,12 +123,12 @@ Terminus 2，而本项目要测的是 Akasic Core + Akasha。Akasic V4 Flash Hig
 | 隐藏 verifier 和 reward | 容器外 evaluator |
 | control turn 状态 | `ConversationRuntime` / trial `sessions.db` |
 | 正式会话消息 | trial workspace 内 `sessions.db/messages` |
-| Akasha 派生状态 | trial workspace 内 Akasha runtime |
+| cable 派生状态 | trial workspace 内 cable runtime |
 | candidate 源码身份 | Git commit、tree 和 image digest |
 | experiment 判断与 incumbent | 不可变 run records + experiment ledger |
 
-Akasha 当前通过 memory plugin contract 接入。本文的“无插件”准确含义是“无外部或
-可安装业务插件”；允许列表只包含内置 Akasha memory provider。若配置为真正
+cable 当前通过 memory plugin contract 接入。本文的“无插件”准确含义是“无外部或
+可安装业务插件”；允许列表只包含内置 cable memory provider。若配置为真正
 `plugin_count=0` 并同时移除 memory provider，实验将不再测试用户要求的系统。
 
 ### 3.1 实施合同
@@ -155,7 +155,7 @@ Akasha 当前通过 memory plugin contract 接入。本文的“无插件”准�
 - SDK 的 `Thread.run()` 最终进入 `ConversationRuntime` 和正式被动 turn。
 - `process_direct_message` 默认 `stateless=false`，会持久化 user 和 assistant
   消息；control 调用只关闭外部 outbound dispatch。
-- Akasha 能从 trial 自己的 `sessions.db` 建立和发布派生状态。
+- cable 能从 trial 自己的 `sessions.db` 建立和发布派生状态。
 - 项目 DeepSeek provider 支持 `reasoning_effort=high`；内部 `xhigh` 会映射为
   DeepSeek `max`。
 - 正式 workspace 与 Git worktree 是不同的状态根，benchmark 不需要也不得挂载
@@ -163,9 +163,9 @@ Akasha 当前通过 memory plugin contract 接入。本文的“无插件”准�
 
 ### 4.2 设计推断
 
-- 一个 problem 一个实例可以消除跨任务 session、Akasha、进程、临时文件和插件状态
+- 一个 problem 一个实例可以消除跨任务 session、cable、进程、临时文件和插件状态
   污染。
-- 研究记录保存在容器外的 Git 文档和 append-only ledger；scoring Akasha 只保存本
+- 研究记录保存在容器外的 Git 文档和 append-only ledger；scoring cable 只保存本
   problem 当前 attempt 的运行状态，可以避免模型记住其他已评分问题。
 - 先停止而不删除实例，可以冻结任务完成时的现场；需要观察长期行为的 soak trial
   使用单独类型，不改变普通 scoring trial。
@@ -324,7 +324,7 @@ volume、进程和日志现场，再停止容器。不得把强制终止后的 t
 |---|---|---|---|---|
 | trial manifest | controller 创建一条 | 只允许状态机字段和结束时间按序推进 | `invalidated_reason` | campaign cleanup 明确授权后 |
 | session messages | runtime 正常 turn 追加 | 按项目既有不变量，不因 benchmark 改写正文 | session/trial 标记无效，不删消息 | 仅随授权销毁整个 trial volume |
-| Akasha 派生库 | runtime 从本 trial sessions 构建/发布 | 按 Akasha 原子发布协议 | trial invalidated 后不参与评分 | 仅随授权销毁整个 trial volume |
+| cable 派生库 | runtime 从本 trial sessions 构建/发布 | 按 cable 原子发布协议 | trial invalidated 后不参与评分 | 仅随授权销毁整个 trial volume |
 | logs/traces | runtime 和 collector 追加 | 不覆盖原始文件；派生索引单独生成 | manifest 标注 incomplete/corrupt | 归档保留期结束并获授权后 |
 | result/ledger | controller 追加 | 决策使用新记录勘误，不覆盖历史 | superseded/invalidated | 当前不得自动减少 |
 | container/volume | Docker backend 创建 | container 状态允许 start/stop | `retained` 后不再进入评分 | `destroy_trial` 明确授权后 |
@@ -369,7 +369,7 @@ manifest 至少记录：
 - source commit、tree、dirty patch digest 和 image digest；
 - model ID、provider route、effort、sampling 和上下文参数；
 - CPU、RAM、磁盘、timeout、retry 和 concurrency；
-- workspace、config、Akasha seed 和 external plugin catalog digest；
+- workspace、config、cable seed 和 external plugin catalog digest；
 - container、volume、network 和 control endpoint 身份；
 - turn/session ID、terminal 状态、usage、成本和时间；
 - verifier 原始结果；
@@ -382,9 +382,9 @@ manifest 至少记录：
 ### 8.1 主基准
 
 第一阶段使用 Terminal-Bench 2.1，原因是它直接覆盖 terminal、文件编辑、长进程、
-工具调用、完成提交和 provider 稳定性，适合发现 harness 故障。它不充分覆盖 Akasha
+工具调用、完成提交和 provider 稳定性，适合发现 harness 故障。它不充分覆盖 cable
 长期记忆，因此后续必须增加独立的多 turn memory campaign，不能用 Terminal-Bench
-成绩替代 Akasha 质量结论。
+成绩替代 cable 质量结论。
 
 ### 8.2 首个 smoke trial
 
@@ -393,7 +393,7 @@ manifest 至少记录：
 - trial 未挂载正式 workspace、用户 checkout 和外部插件；
 - V4 Flash High 请求真实发出；
 - SDK 调用经过完整 lifecycle；
-- user/assistant/tool/usage 和 Akasha 状态按预期写入；
+- user/assistant/tool/usage 和 cable 状态按预期写入；
 - verifier 在容器外运行；
 - runtime 能正常 quiesce；
 - container 和 volume 在 stop 后仍可 inspect；
@@ -505,14 +505,14 @@ Stage E：独立五次 publishable protocol
 ┌────────────────────────────────────┐
 │ V4 Flash Scoring Runtime           │
 │ 只完成当前 benchmark task          │
-│ task-local Akasha                  │
+│ task-local cable                  │
 │ 结束后停止并保留                   │
 └────────────────────────────────────┘
 ```
 
 V4 Flash scoring runtime 不接收：
 
-- 其他 task 的 trace、reward、session 或 Akasha；
+- 其他 task 的 trace、reward、session 或 cable；
 - experiment ledger 和研究假设；
 - harness 源码的 writable mount；
 - controller、verifier、Git 或 Docker 控制工具。
@@ -526,7 +526,7 @@ V4 Flash scoring runtime 不接收：
 
 研究者不能读取隐藏 verifier 实现来设计 task-specific 行为，也不能把隐藏 reward
 结构写入生产 prompt。实验知识由 Git commit、设计文档和 append-only ledger 保存，
-不引入一个跨轮持久 Akasha 的 optimizer runtime。
+不引入一个跨轮持久 cable 的 optimizer runtime。
 
 研究改动只进入新 candidate commit 和 image。scoring runtime 启动后，harness image
 保持只读；模型只能修改 benchmark 提供的 task workspace。
@@ -618,7 +618,7 @@ baseline，不能把基础设施修复前后的分数解释为 harness 提升。
 
 ### 隔离
 
-- 每个 attempt 的 container、workspace、HOME、config、plugin home 和 Akasha identity
+- 每个 attempt 的 container、workspace、HOME、config、plugin home 和 cable identity
   唯一。
 - trial 内无法读取正式 workspace、用户 checkout、其他 trial、Docker socket 和隐藏
   verifier。
@@ -628,7 +628,7 @@ baseline，不能把基础设施修复前后的分数解释为 harness 提升。
 
 - 程序化调用经过 `ConversationRuntime`、`execute_control_turn`、
   `AgentLoop.process_direct_message` 和 `PassiveTurnPipeline`。
-- `stateless=false`，user/assistant 消息和 Akasha 状态来自本 trial。
+- `stateless=false`，user/assistant 消息和 cable 状态来自本 trial。
 - task 完成后 container 处于 stopped/retained，volume 仍可 inspect。
 
 ### 证据

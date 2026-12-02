@@ -1,4 +1,4 @@
-# 0112 Akasha 面板读取已校验的消费进度
+# 0112 cable 面板读取已校验的消费进度
 
 状态：proposed / implemented for review
 关联：#1179；MEM、STA、ERR

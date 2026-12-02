@@ -34,7 +34,7 @@ Core Web Host
         └── shell.settings-plugins      普通插件配置分节（telegram、akasha、wake…）
 ```
 
-“知识与运行”独立 Web 页面已删除；MCP、Skill、job、runtime inspection、Akasha 和移动端能力仍由各自 owner 提供。
+“知识与运行”独立 Web 页面已删除；MCP、Skill、job、runtime inspection、cable 和移动端能力仍由各自 owner 提供。
 
 ## 2. 用六岁小孩能懂的话解释
 
@@ -583,7 +583,7 @@ SessionDB 只追加、Web 页面 stream 局部更新和 Shell 平台 owner 不�
 ### 14.4 用户体验与可访问性
 
 - 2236 顶栏只显示已注册页面，默认顺序稳定；对话、工作台和模型均由各自普通插件注册。
-- 插件化前的同数据截图、DOM 几何和主要交互是迁移金标准；除已确认删除的旧 Akasha 模型配置块外，迁移不得改变可见体验。
+- 插件化前的同数据截图、DOM 几何和主要交互是迁移金标准；除已确认删除的旧 cable 模型配置块外，迁移不得改变可见体验。
 - 浏览器 back/forward、deep link、刷新、无模型时的对话不可用提示和无页面空态行为确定。
 - 键盘可以进入顶栏、切换页面、返回触发按钮；焦点在 page/child 卸载后回到可预测位置。
 - 320 px、常用桌面宽度、200% zoom、浅色/深色、reduced motion 和屏幕阅读名称保持可用。
@@ -599,14 +599,14 @@ SessionDB 只追加、Web 页面 stream 局部更新和 Shell 平台 owner 不�
 
 当三个真实页面和 Provider 子 UI 都通过 ordinary-plugin Gate 后，同一个 mount 原子可以自然承载：
 
-- Onboarding 注册顶层或临时恢复页面；Akasha、Proactive 和 Provider 只在安装时贡献自己的步骤。
+- Onboarding 注册顶层或临时恢复页面；cable、Proactive 和 Provider 只在安装时贡献自己的步骤。
 - Dashboard、Project、插件管理器、诊断和其他顶栏页面成为普通插件。
 - 页面 owner 在需要时声明 toolbar、inspector 或 settings 子 mount；没有消费者前不加入 Core 词汇。
 - Runtime inspection 展示 catalog、module digest、mount parent、entry owner、Effect 和失败 provenance。
 - candidate preview 对比新旧 MountTree，让维护者在发布前看到新增、删除和冲突。
 - 插件可以在自己的 DOM host 内使用 Host React、打包后的 Web Components 或普通 DOM；Core 不增加 renderer adapter，也不把 React component 当跨平台 wire schema。
 
-最终系统仍只有一套组合哲学：插件发布能力，消费者注入能力，注册由 Effect 拥有，一次操作观察 exact snapshot。UI、模型、ReAct、Channel、Scheduler 和 Akasha可以各自变化，却使用同一种生命周期语言。这同时满足正交性和概念完整性。
+最终系统仍只有一套组合哲学：插件发布能力，消费者注入能力，注册由 Effect 拥有，一次操作观察 exact snapshot。UI、模型、ReAct、Channel、Scheduler 和 cable可以各自变化，却使用同一种生命周期语言。这同时满足正交性和概念完整性。
 
 ## 16. 参考实现的采用与舍弃
 

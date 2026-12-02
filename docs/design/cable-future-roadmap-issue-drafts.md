@@ -5,10 +5,10 @@
 - 状态：proposed；第 5 节已由 [旧移动方案已退役](../decisions/0076-android-shell-retires-legacy-mobile-stack.md) 和 [Android Shell 与 Web 聊天](android-shell-experiment.md)取代，其余方向仍不是 accepted 合同或已实现事实
 - 日期：2026-08-12
 - 目标父 Issue：GitHub Issue #367 · Cable Roadmap
-- 详细 Issue：Web/Mobile Canonical Session #368、Project Session #369、Project Akasha #370、Tool Result Artifact #371
+- 详细 Issue：Web/Mobile Canonical Session #368、Project Session #369、Project cable #370、Tool Result Artifact #371
 - 占位 Issue：Plugin permission #372、Burst self-improvement #373、Continuous Onboarding #374
 - 关联条款：OBJ-001～OBJ-003、STA-001～STA-003、CAP-001～CAP-002、CTX-001～CTX-007、SES-001～SES-008、MEM-001～MEM-011、RUN-003、RUN-007、OUT-001～OUT-005、MIG-001～MIG-002、WSP-001～WSP-004、CTRL-003、WEBUI-001～WEBUI-007、AKC-001～AKC-003
-- 关联决策：[0002](../decisions/0002-context-reduction-is-a-nondestructive-projection.md)、[0006](../decisions/0006-akasha-v2-is-the-canonical-explicit-memory-engine.md)、[0021](../decisions/0021-yoyo-workspace-ledger-defines-migration-origin.md)、[0023](../decisions/0023-cable-tokens-own-material-3-semantics.md)、[0026](../decisions/0026-plugin-rollout-is-owned-by-the-parent-turn.md)、[0030](../decisions/0030-session-context-compaction-ledger.md)、[旧移动方案已退役](../decisions/0076-android-shell-retires-legacy-mobile-stack.md)
+- 关联决策：[0002](../decisions/0002-context-reduction-is-a-nondestructive-projection.md)、[0006](../decisions/0006-cable-v2-is-the-canonical-explicit-memory-engine.md)、[0021](../decisions/0021-yoyo-workspace-ledger-defines-migration-origin.md)、[0023](../decisions/0023-cable-tokens-own-material-3-semantics.md)、[0026](../decisions/0026-plugin-rollout-is-owned-by-the-parent-turn.md)、[0030](../decisions/0030-session-context-compaction-ledger.md)、[旧移动方案已退役](../decisions/0076-android-shell-retires-legacy-mobile-stack.md)
 
 ## 1. 本文边界
 
@@ -30,7 +30,7 @@ Cable 的目标是个人 Companion：它持续理解用户，能完成实际工�
 ```text
 ┌──────────────────────── Personal Companion ────────────────────────┐
 │                                                                    │
-│  Akasha                                                            │
+│  cable                                                            │
 │  理解用户、会话和项目                                              │
 │         │                                                          │
 │         ├──────────────┐                                           │
@@ -61,7 +61,7 @@ Coding Agent 不是第二个 Agent，也不是终端产品的复制。它是同�
 - Telegram 和 QQ 的默认身份仍分别是 `telegram:<chat_id>`、`qq:<user_id>` 或 `qq:gqq:<group_id>`。
 - Scheduler 用 `scheduler:<job_id>` 执行无状态内部推理，再按 `channel + chat_id` 投递；Proactive 配置也以 `channel + chat_id` 定位目标。
 - `message_push` 是显式渠道投递工具，不拥有目标 Session 的执行权，也不会把任意调用方的工具效果伪装成目标 Session 对话。
-- Akasha 当前使用一组 `memory/akasha.db` 与 `memory/akasha-v2-index.db`，图中保存 `session_key`，burst 连续性按 Session 区分。
+- cable 当前使用一组 `memory/akasha.db` 与 `memory/akasha-v2-index.db`，图中保存 `session_key`，burst 连续性按 Session 区分。
 - Yoyo 已以 `<workspace>/migrations.sqlite3` 作为唯一迁移账本；新增迁移必须使用新 ID，离线、持锁执行。
 
 因此，把前缀从 `mobile:` 或 `web:` 换成 `cable:` 本身不会改写消息正文，但也不能只改 UI 字符串。所有保存或引用 `session_key` 的权威状态、运行连续性状态、派生 sidecar、配置和客户端投影都要在同一次维护迁移中对账。
@@ -88,7 +88,7 @@ Issue 1  Canonical Session
 Issue 2  Project Session / coding context
    │
    ▼
-Issue 3  Project-scoped Akasha multi-graph
+Issue 3  Project-scoped cable multi-graph
 
 Issue 4  Large tool result artifact ── 可独立实现
    └─ Project 跨 Session 读取在 Issue 2 落地后启用
@@ -161,7 +161,7 @@ Telegram / QQ ──继续使用 channel-bound session identity
 | 状态面 | 迁移动作 | 受保护状态 |
 |---|---|---|
 | `sessions.db` | 改写 `sessions.key` 及 messages、turns、admissions、handoffs、compaction、audit 等全部 Session 外键/引用 | message 正文、seq、message ID、turn ID、interaction、compaction 内容与来源不变 |
-| Akasha sidecar | 以迁移后的 canonical history 重建 Companion sidecar，或执行能证明等价的确定性重绑 | 用户/assistant 文本、embedding bytes、固定算法参数不变 |
+| cable sidecar | 以迁移后的 canonical history 重建 Companion sidecar，或执行能证明等价的确定性重绑 | 用户/assistant 文本、embedding bytes、固定算法参数不变 |
 | `proactive.db`、`wake_proactive.db`、Drift/continuity state | 精确重绑目标 Session 与按 Session 保存的连续性键 | dedupe、cooldown、pending ack、cursor 与终态不丢失 |
 | `schedules.json`、Proactive config | 从 `{channel, chat_id}` 派生并写入 `target_session_id`；保留独立 delivery channel/chat | fire time、prompt、message、enabled、run count 与投递目标不变 |
 | Mobile realtime state | 重绑 claim、attachment、inbox、receipt、outbox 与历史投影中的 Session 引用 | delivery/request identity、附件、终态与已确认回执不变 |
@@ -192,8 +192,8 @@ Telegram / QQ ──继续使用 channel-bound session identity
 
 ### 验收
 
-- 对含 Web、Mobile、Proactive、Schedule、compaction、附件、receipt 和 Akasha 数据的一次性 workspace 执行迁移，所有旧 ID 一对一映射且无悬空引用。
-- 迁移前后 message/turn/interaction/compaction 的规范化内容一致；Akasha 固定召回 oracle 等价。
+- 对含 Web、Mobile、Proactive、Schedule、compaction、附件、receipt 和 cable 数据的一次性 workspace 执行迁移，所有旧 ID 一对一映射且无悬空引用。
+- 迁移前后 message/turn/interaction/compaction 的规范化内容一致；cable 固定召回 oracle 等价。
 - Web 创建 Session 后 Mobile 能打开并继续；Mobile 创建后 Web 同样可见。
 - 两台设备同时发送时只有一台取得 writer；另一台可读、可 stop、不可排队发送，terminal 后可继续。
 - Schedule/Proactive 精确写入目标 canonical Session；通用 `message_push` 不越权写入目标历史。
@@ -247,8 +247,8 @@ Telegram / QQ ──继续使用 channel-bound session identity
 
 ### 项目记忆与 programmatic 规则
 
-- Companion Session 继续读取全局 `MEMORY.md` / `SELF.md` 和 Companion Akasha。
-- Project Session 以全局 `MEMORY.md` / `SELF.md` 作为人物与通用偏好基线；项目事实写入 Project Akasha，不复制到全局 Companion 图。
+- Companion Session 继续读取全局 `MEMORY.md` / `SELF.md` 和 Companion cable。
+- Project Session 以全局 `MEMORY.md` / `SELF.md` 作为人物与通用偏好基线；项目事实写入 Project cable，不复制到全局 Companion 图。
 - ordinary Markdown memory plugin 可以判断编码偏好是否跨 Project 通用，并从已提交的精确来源直接更新 profile；本 Issue 不恢复 `PENDING.md` 或 optimizer，也不新增审批状态机。
 - `scheduler:*` 始终排除记忆。
 - `programmatic:*` 缺少 `skip_post_memory` 时默认排除；只有创建时显式 `persist_memory=true` / `skip_post_memory=false` 才学习。现存未标记 programmatic Session 在下一次派生重建时按新默认排除。
@@ -270,7 +270,7 @@ Telegram / QQ ──继续使用 channel-bound session identity
 - 每个 turn 重新读取适用 `AGENTS.md`；嵌套覆盖、32 KiB 截断、来源展示和跳出根目录行为有真实仓库测试。
 - `working_root` 创建后不可重绑；路径离线时隐藏但数据不减少，恢复后重新可见。
 - Web/Mobile 显示相同 Project Session，语义颜色在 light/dark/warm-paper 下均可区分且满足可访问性。
-- scheduler 与默认 programmatic 不进入 Markdown、Memory2 或 Akasha；显式开启的 Project child 只进入对应 Project scope。
+- scheduler 与默认 programmatic 不进入 Markdown、Memory2 或 cable；显式开启的 Project child 只进入对应 Project scope。
 
 ### 非目标
 
@@ -281,13 +281,13 @@ Telegram / QQ ──继续使用 channel-bound session identity
 
 ---
 
-## 7. Issue 3 草案：Project-scoped Akasha 多图记忆
+## 7. Issue 3 草案：Project-scoped cable 多图记忆
 
 - GitHub：Issue #370
 
 ### 建议标题
 
-`[Memory] 为 Companion 与各 Project 建立独立 Akasha 图`
+`[Memory] 为 Companion 与各 Project 建立独立 cable 图`
 
 ### 用户可见结果
 
@@ -318,11 +318,11 @@ Companion 对话继续形成一张长期关系图；每个 `project_id` 形成�
 6. 同一 Project 的并发 turn 共享一个 runtime 和单写者 commit gate；不同 Project runtime 可以并行。
 7. 每个 scope 保留当前确定性因果顺序：`started_at + session_key + user_seq + turn_id`。迟到的更早 turn 触发该 scope 的局部派生重建。
 8. burst 连续性仍以 `session_key` 隔离。共享 Project 图不把两个 Session 误判成同一 burst。
-9. 新 Project 冷启动时，当前 Session history、全局 `MEMORY.md` / `SELF.md`、适用 `AGENTS.md` 和仓库内容进入各自既有 Prompt 通道；Project Akasha 在没有已提交样本时明确为空，不回退查询 Companion 图，也不把仓库全文自动摄入图。
+9. 新 Project 冷启动时，当前 Session history、全局 `MEMORY.md` / `SELF.md`、适用 `AGENTS.md` 和仓库内容进入各自既有 Prompt 通道；Project cable 在没有已提交样本时明确为空，不回退查询 Companion 图，也不把仓库全文自动摄入图。
 10. Session Inspector 只显示当前 scope；Dashboard 可以显式选择 Companion 或某个 Project scope。
 11. Project 路径不可用时保留图和 manifest，不自动删除。图损坏只使对应 scope fail-loud，其他 scope 继续服务。
 12. 第一版不提供自动 repair、正式修复 CLI 或 UI 按钮；必须写人工备份恢复和确定性重建 runbook。
-13. 第一版只适配 Akasha。退役 `memory2.db` 归档不参与 project scoping，也不在本 Issue
+13. 第一版只适配 cable。退役 `memory2.db` 归档不参与 project scoping，也不在本 Issue
     导入、改写或删除。
 
 ### Companion 图迁移
@@ -343,8 +343,8 @@ Canonical Session 迁移改变 `session_key`，不改变消息正文或 embeddin
 | 对象 | 正常增加 | 允许原位或逻辑变化 | 物理减少 | owner 与恢复证据 |
 |---|---|---|---|---|
 | Scope manifest | 首次打开 Project scope 时原子创建 | immutable identity；运行状态不写入 manifest | 当前不得自动减少 | Host scope registry；manifest digest、project_id mapping |
-| Graph SQLite | completed、允许学习的 turn 通过 `MemoryCycle.commit` 增加/演进派生图 | 算法按固定状态机更新；不是人工 SQL 管理面 | 只有显式 Session/Interaction 删除后的协调重建，或用户明确删除整个 workspace | Akasha scope owner；source history、embedding audit、backup、logical snapshot |
-| Sparse index | 从固定 source 构建或增量推进 | 可确定性 supersede/rebuild | 只作为派生索引随受控重建替换 | Akasha index owner；source digest、index validation |
+| Graph SQLite | completed、允许学习的 turn 通过 `MemoryCycle.commit` 增加/演进派生图 | 算法按固定状态机更新；不是人工 SQL 管理面 | 只有显式 Session/Interaction 删除后的协调重建，或用户明确删除整个 workspace | cable scope owner；source history、embedding audit、backup、logical snapshot |
+| Sparse index | 从固定 source 构建或增量推进 | 可确定性 supersede/rebuild | 只作为派生索引随受控重建替换 | cable index owner；source digest、index validation |
 | In-memory runtime | scope 首次访问时创建 | commit/retrieve 更新内存视图 | Core shutdown 释放 | Runtime owner；持久 sidecar 与重开 smoke |
 
 ### 验收
@@ -359,7 +359,7 @@ Canonical Session 迁移改变 `session_key`，不改变消息正文或 embeddin
 
 ### 非目标
 
-- 不建立跨 Project 统一 Akasha 图。
+- 不建立跨 Project 统一 cable 图。
 - 不做 Companion fallback、自动图合并、自动 GC、自动 repair 或参数自调。
 - 不把 Memory2、Markdown memory 或仓库全文复制成 Project graph。
 
@@ -447,9 +447,9 @@ Tool execution
 
 - GitHub：Issue #373
 
-`[Self-improvement] 结合 Akasha burst 完成自主能力补全`
+`[Self-improvement] 结合 cable burst 完成自主能力补全`
 
-留位：未来探索 Akasha 理解与插件能力成长的闭环。
+留位：未来探索 cable 理解与插件能力成长的闭环。
 
 ### Issue 7
 
@@ -474,7 +474,7 @@ Tool execution
 
 - Issue 1～4 能独立复制成 GitHub Issue，不依赖本轮聊天记录才能理解。
 - Issue 5～7 除标题与一行方向外没有技术讨论。
-- Canonical Session、Project、Akasha scope 与 artifact 的 owner 没有互相替代。
+- Canonical Session、Project、cable scope 与 artifact 的 owner 没有互相替代。
 - 每类持久状态都说明正常增加、允许更新、物理减少、owner 和恢复证据。
 - 现有 compaction、Telegram/QQ 身份、Host Bridge 和正式 workspace 边界未被暗中扩张。
 - 代码分支只修改项目文档；外部写入限于 #367～#374、PR #348/#349 的路线收口，以及承载本文档的 Draft PR。没有数据库、配置、正式 workspace、服务或消息投递副作用。

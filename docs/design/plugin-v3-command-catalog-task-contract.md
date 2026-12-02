@@ -60,8 +60,8 @@ Root，不修改服务绑定，也不因这次迁移复活历史 Root。保存�
 
 ## 静态交付与后续验证
 
-默认 profile、正式安装夹具、会话和 Akasha 相关子集显式选择 Commands provider；
-Akasha 和 Cable Clients 已有 `COMMANDS` 依赖，Conversation 增加显式依赖。
+默认 profile、正式安装夹具、会话和 cable 相关子集显式选择 Commands provider；
+cable 和 Cable Clients 已有 `COMMANDS` 依赖，Conversation 增加显式依赖。
 已有消息回归保留身份、未知命令、效果后失败、恢复、abandon 和输入顺序检查。
 新增回归覆盖不隐式提供、异名 provider、跨 Root 注册拒绝、封存后注册拒绝及 Binding 闭包。
 

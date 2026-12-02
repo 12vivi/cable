@@ -15,7 +15,7 @@
 | 旧 oracle 或入口 | 当前执行边界与保留断言 | 定点结果 |
 | --- | --- | --- |
 | `test_plugin_latest_models.py` 经已删除的 `RuntimeModelControl`/candidate registry 读设置 | 真实 Models provider Context、live Root、RPC 与持久 ModelsStore；保留选择、metadata、凭据、绑定和失败原子性 | 4/4 |
-| restart、reply follow、runtime smoke、UI/Dashboard、MCP、Channel、Akasha、Source、Commands 等测试从 `current_snapshot` 或旧 fixture 读服务 | 读取 Manager `live_root`、准确 provider/consumer Context、`runtime_scope` 与实际 Fiber；错误注入仍在原不可信边界，保留原业务断言 | 按各文件 JUnit；最终全量结果另记 |
+| restart、reply follow、runtime smoke、UI/Dashboard、MCP、Channel、cable、Source、Commands 等测试从 `current_snapshot` 或旧 fixture 读服务 | 读取 Manager `live_root`、准确 provider/consumer Context、`runtime_scope` 与实际 Fiber；错误注入仍在原不可信边界，保留原业务断言 | 按各文件 JUnit；最终全量结果另记 |
 | `test_plugin_hot_reload.py` 的 compile/identity/module tree/bytecode/asset 准备候选 | `reconcile_changed`、source diagnostic、同一 Root 的 generation 与 selected archive；坏源码不改选择，修复后新 generation 可观察，资产读取固定归档 | 迁移前 13 红；迁移后文件 77/77 |
 | installed latest/promote/discard 指针与旧 candidate 失败 | 本地 Git 源经公开 `PluginManager.install` 提交选择，旧指针漂移不自动发布；B accepted、ACTIVE 或 FAILED 分离，失败 B 保持 selected，显式 retry 读精确 B 归档；workspace skill 不被改写 | 新四项 4/4，包含于 77/77 |
 | `test_snapshot_admission_waits_while_current_is_quiesced` | `test_live_admission_waits_for_held_owner_call_during_update`：旧 Fiber 已接纳调用阻止排空，关接纳后拒绝旧 activation，释放后 B 才 active | 1/1，包含于 77/77 |
@@ -112,7 +112,7 @@ plan 通过；首轮 run 为 26/27，唯一红项是上述三个旧 nodeid 无�
 | Node | 194 项 / 34 文件 | 62 项 / 4 文件 | 132 项 / 30 文件 | 低于三分之一 |
 | PR CI job | 8 | 2 | 6 | 低于三分之一 |
 
-当时的 Python 1080 是仓库完整收集数，不是从完整套件中挑出的 PR 子集。旧实现中的 `scripts/check_test_budget.py` 同时固定数量和文件集合；任何未列入 `tests_scenarios/contracts/retained-test-files.txt` 的新测试都会使 CI 失败。Node 当时只保留 mobile message state、pairing response schema、Web transport 和 Akasha mobile UI 四个行为边界，由唯一命令 `npm run test:web` 执行。
+当时的 Python 1080 是仓库完整收集数，不是从完整套件中挑出的 PR 子集。旧实现中的 `scripts/check_test_budget.py` 同时固定数量和文件集合；任何未列入 `tests_scenarios/contracts/retained-test-files.txt` 的新测试都会使 CI 失败。Node 当时只保留 mobile message state、pairing response schema、Web transport 和 cable mobile UI 四个行为边界，由唯一命令 `npm run test:web` 执行。
 
 删除的精确路径以本次提交的 delete diff 为准。Python 删除清单 SHA-256 为 `e807c64144b4693959d85edd23bea2832832ad138e662cab752cd55c8a967785`，Node 删除清单 SHA-256 为 `9b6cc344774d16dbd7d4f9a4e2bc154c1c7285ef5434aaccfb905d786b1c01d1`；摘要基于排序后的仓库相对路径，每行一个。
 

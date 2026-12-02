@@ -22,7 +22,7 @@ Host Bridge 的 checkout 服务端与可更新客户端协议、停用后的旧 
 systemd unit 与 release 路径耦合需要独立复核；当前是评审风险项，不能写成
 已经验证的缺陷或已经验证安全。SHA / 校验简化按维护者要求另轮处理。
 
-## P1 · Akasha 学习图一次性重放
+## P1 · cable 学习图一次性重放
 
 `plugins/akasha` 已收口为单一学习实现（重建 = 空图 + 无切换上界重放同一个
 `MessageConsumer`），旧的稀疏索引、`legacy_prefix`、frozen history、离线 CLI 与 repair
@@ -32,7 +32,7 @@ systemd unit 与 release 路径耦合需要独立复核；当前是评审风险�
   `dc5be63d2` 中的历史 `docker/debug/akasha_replay_compare.py` 核对历史前缀（本机副本实测：legacy 复现
   5549/5581、相对顺序无逆序、交集身份与时间瞬间零差异）。脚本已退役，
   当前重放前须按现行合同准备隔离核对入口。
-- 重放会丢掉旧图里 26 条早期 `remember` 事件。维护者已确认它们不是 Akasha 现行反馈
+- 重放会丢掉旧图里 26 条早期 `remember` 事件。维护者已确认它们不是 cable 现行反馈
   通道的产物（属于很早期的 tool result），接受该偏差，不另立 carry-over 迁移。
 - `memory/akasha-v2-index.db`（约 511MB）退役后的物理删除单独授权。
 
@@ -63,7 +63,7 @@ systemd unit 与 release 路径耦合需要独立复核；当前是评审风险�
 - **发行与恢复**：已有 state 的 `cable-release install` 按[部署操作手册](design/operator-deployment.md)
   使用显式外置插件清单、Core/内置自动迁移、可选备份、完整 selection 与 live Fiber 核对；远端 CI、正式发布、真实运行数据的隔离
   恢复演练和 final enable 仍需独立交付。内置代码采用策略见 [0082](decisions/0082-distribution-owned-plugin-composition.md)，外置更新明确选择，外置迁移由插件自己负责；
-  通用 distribution 夹具不能替代真实 Akasha 发行输入、重放完成及功能验收，历史未决资源
+  通用 distribution 夹具不能替代真实 cable 发行输入、重放完成及功能验收，历史未决资源
   也不能用源码通过代为结算。
 
 既有 Subagent Tools owner、DeliveryPolicy readiness 和旧 oracle 的历史阻塞不再作为

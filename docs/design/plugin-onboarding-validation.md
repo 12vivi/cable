@@ -25,14 +25,14 @@
 
 ## 依赖、卸载与恢复
 
-- 正式运行图目录：models L0(0)；QQ sender、Telegram sender L1(1)；QQ channel、Telegram channel L1(2)；Akasha L2(6)；Wake 未选 sender 时 L4(8)。选定 sender 后计入该真实边。
-- 关闭 Akasha 后 Wake blocked，页面只有下一步，无开关；Wake `enabled` 仍为 null。完整七项流程到达完成摘要。
-- 开启 Akasha、完成真实 Web 对话后，Wake 能选择已有 Cable 会话并开启。聊天回复来自本地 SSE 协议服务。
+- 正式运行图目录：models L0(0)；QQ sender、Telegram sender L1(1)；QQ channel、Telegram channel L1(2)；cable L2(6)；Wake 未选 sender 时 L4(8)。选定 sender 后计入该真实边。
+- 关闭 cable 后 Wake blocked，页面只有下一步，无开关；Wake `enabled` 仍为 null。完整七项流程到达完成摘要。
+- 开启 cable、完成真实 Web 对话后，Wake 能选择已有 Cable 会话并开启。聊天回复来自本地 SSE 协议服务。
 - 卸载已选 Cable sender 后，已开启 Wake 变为 blocked，仍可下一步，原选择保持 true；重装 sender 后恢复 ready。
-- 卸载 Wake 后目录由七项变六项，其余项可用。卸载 onboarding 后 Akasha 独立设置页仍可用；重启后已关闭选择仍保留。
+- 卸载 Wake 后目录由七项变六项，其余项可用。卸载 onboarding 后 cable 独立设置页仍可用；重启后已关闭选择仍保留。
 - 在临时 Wake 数据库通过 owner API 写入一条明确标记的场景历史，未开启时能读取，启用、sender 撤回/恢复后记录仍在。
 - 最终重启及正式重装后，9 个配置/VEDA 文件哈希未变，已有 Wake 历史逐条保持，SQLite integrity_check 为 ok。
-- 旧 TOML 离线转换保留恢复原件、原 enabled，固定配置只含自身 CredentialRef；旧 Akasha/Wake 缺省仍为 true。
+- 旧 TOML 离线转换保留恢复原件、原 enabled，固定配置只含自身 CredentialRef；旧 cable/Wake 缺省仍为 true。
 - 缺 Core 配置的全新发行组合 workspace 能重建配置、进入欢迎弹窗和模型页；未配置模型时下一步与后续步骤禁用。发行初始化仍必须提供 context provider 绑定和 Web 入口配置，Core 不猜测插件身份或代为安装。
 
 ## 浏览器检查与可复现边界
@@ -127,11 +127,11 @@ Chromium 146 / 真实 CDP 13/13 PASS，无页面异常：
 
 ## Issue #804：实际向量试算与自助连接（2026-09-29）
 
-冻结源码 `39e5c15f68cdd7b1b5a99000a20db9bb70c3aa21`，基于 #803；发行包正式安装到独立 HOME/config/workspace，Core SDK 与四个受影响插件逐字节匹配。模型保存不替用户决定 Akasha、Wake 或渠道开关。
+冻结源码 `39e5c15f68cdd7b1b5a99000a20db9bb70c3aa21`，基于 #803；发行包正式安装到独立 HOME/config/workspace，Core SDK 与四个受影响插件逐字节匹配。模型保存不替用户决定 cable、Wake 或渠道开关。
 
 - Chromium 146 / 真实 CDP 12/12 PASS，无页面异常：零聊天模型入口、目录与实测 1024 维、错误响应保留草稿、编辑使旧试算失效、关闭丢弃迟到结果、默认写入失败整笔回滚、真实鉴权失败、向量独立原子保存、已有凭证复用、两种提交后丢响应只读核对且不重发、真实维度与旧记录冲突拒绝写入。
 - 受控 HTTP 9 个协议场景（重排 index 成功及 8 种畸形向量拒绝）与 7 个受控驱动结果边界场景单独记录，不代替真实云服务。实际云服务试算得到 1024 维；不发送自造 dimensions。390px 表单无水平溢出。
-- 明确开启 Akasha 后实际 Web 聊天、学习、跨 Session 召回成功。工具结果引用 `01a0e8fe-1a03-7b8c-90cf-95918ebecd2a`，原始 Message 正文与引用一致。换代期间复现 #805，核对实际 ready 后刷新继续；不把该绕行当成 #805 已修复。
+- 明确开启 cable 后实际 Web 聊天、学习、跨 Session 召回成功。工具结果引用 `01a0e8fe-1a03-7b8c-90cf-95918ebecd2a`，原始 Message 正文与引用一致。换代期间复现 #805，核对实际 ready 后刷新继续；不把该绕行当成 #805 已修复。
 - 切换到 2 维默认时，既有 1024 维图明确提示空间不匹配。原 15 条 Message、4 条向量、2 个图节点、反馈和全部连接/型号逐项保留；仅新增测试对话与推进既有控制状态。显式恢复原默认不重建图。
 - 原生 SQLite 备份后，只停止独立 Supervisor 并从同一发行包重启；新 Session 再次实际调用召回工具并引用原消息。重启前的 21 条 Message、向量、图节点、反馈与模型行逐项保留，三库 integrity_check 均为 ok。此轮使用新页面，不证明 #808 的旧页面恢复。
 
@@ -162,10 +162,10 @@ Chromium 146 / 真实 CDP 13/13 PASS，无页面异常：
 
 - 接受源码 `783b059fe78c5ba1fd3ed4b2695ca5610098b55c`，tree `a8fc8daab29ed803aa84fa7ebdb64989763f3a98`；base #806 `055f5b0e`。独立发行制品按正式链安装 42 个插件，其中三个 UI 插件显式补装；本层不声称默认安装已通过 #800。Core 676 个文件与 42 个插件源码匹配。
 - 浏览器/CDP、config、plugin home、workspace 全部隔离。真实 CHAT 使用 DeepSeek `deepseek-flash`；真实向量试算 `qwen3.7-text-embedding` 返回 1024 维。完成一段短 Web 对话，用户及助手 Message 可由历史端口读取，并据此配置 Wake 的本机 Web 目标；没有启动第二个 Telegram receiver，也没有向 Telegram 发送测试消息。
-- 接受 20 项独立场景：首次正常引导与读取故障 9；迟到下一步、编辑项正式卸载、确认中的读取失败及重新出现 5；正式撤回后的明确放弃、动态分母及重装保留关闭选择 1；真实向量与 Akasha 开启 1；真实 Web 对话、Wake 关闭且受阻、Wake 开启后关闭/恢复 Akasha 3；保持浏览器的真实 runtime 重启 1。只有各记录中已完成的 PASS 计入，红色中断记录保留。
+- 接受 20 项独立场景：首次正常引导与读取故障 9；迟到下一步、编辑项正式卸载、确认中的读取失败及重新出现 5；正式撤回后的明确放弃、动态分母及重装保留关闭选择 1；真实向量与 cable 开启 1；真实 Web 对话、Wake 关闭且受阻、Wake 开启后关闭/恢复 cable 3；保持浏览器的真实 runtime 重启 1。只有各记录中已完成的 PASS 计入，红色中断记录保留。
 - 读取故障不造决定、不允许故障项结束；明确关闭和开启均可与 blocked 并列。pending、校验拒绝和草稿不改变 owner 的决定数。新安装 Wake 被前置阻断时仍为 null，合法结束显示已保存 4/5 与尚未决定，不冒充自动关闭。
 - 动态目录撤回场景用真实 Telegram 发送插件正式卸载/重装；受控宿主目录导航 veto 单独隔离 Onboarding 的撤回协议。取消与重新出现保留实际输入及 dirty；接受后重读当前目录，忙时按钮和 Escape 不可重复操作；status 503 保留草稿。该受控 veto 不是整个宿主换代已接受的替代证据。
-- Wake embedded 页在 blocked 时依既有合同只显示原因与下一步；独立设置页可明确关闭。先前测试误在受阻页寻找开关，未计入 PASS。移除 Models 会使本组合的 Web bootstrap 503，不能据此验收可见标签；已正式恢复 Models，采用真实关闭 Akasha 的 owner 路径验证 Wake 的 true/false + blocked。
+- Wake embedded 页在 blocked 时依既有合同只显示原因与下一步；独立设置页可明确关闭。先前测试误在受阻页寻找开关，未计入 PASS。移除 Models 会使本组合的 Web bootstrap 503，不能据此验收可见标签；已正式恢复 Models，采用真实关闭 cable 的 owner 路径验证 Wake 的 true/false + blocked。
 - 重启核对 11 组持久行的计数与哈希：Message/Session、模型配置/绑定/向量定义、记忆 Turn/反馈/Hub；正常随新进程变化的 `model_registry_meta.host_epoch` 单独排除，不声称进程身份应保持。重启前有原生 SQLite 备份；12 个 SQLite integrity_check 全部 ok。
 - 检查 9 项退出码 0，概念基线 pytest 47 passed；前端 typecheck、Core/tests pyright、plugin_boundary、yoyo、两项协议生成物与 diff 检查均通过。独立概念 Gate 的身份与结论见本 PR。
 - 本机证据根 `/mnt/data/cable-onboarding-fixes-20260928` 的 `issue807-accepted.json` 固定 scenario SHA 与逐项来源；原始配置、日志、数据库和凭据不上传。联合栈首次安装、#808 记忆展示恢复、生产与 Android 尚未在本层执行。恢复点为该目录的原生备份；源码可通过本 PR revert 回退，不需删运行数据。

@@ -333,7 +333,7 @@ private companion 使用同一份 plan digest 生成只保存在私有环境中�
 - 主仓库和 canonical provider source 只读挂载。
 - root filesystem 只读；只有 `/sandbox` 和 tmpfs `/tmp` 可写。
 - `sessions.db` 从空库开始。需要历史的场景通过正式公开入口写入测试事件，不复制现有 DB。
-- Akasha 派生库从本次场景的 session 数据和已有 embedding 重建，不复制正式派生索引，也不调用 LLM 补齐缺失输入。
+- cable 派生库从本次场景的 session 数据和已有 embedding 重建，不复制正式派生索引，也不调用 LLM 补齐缺失输入。
 - plugin home 从空目录开始，通过正式插件安装流程安装所选 provider 的指定 commit。
 - 一个场景内允许复用本次 workspace 完成 restart/recovery 验证；不同场景默认各自隔离，除非场景定义显式属于同一 ordered suite。
 - cleanup 使用 Compose project label 检查容器、网络和 volume 无残留。

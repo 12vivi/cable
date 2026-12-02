@@ -7,7 +7,7 @@
 
 ## 背景
 
-模型 runtime 配置和 Akasha 派生结构会随代码演进。把旧字段兼容、旧数据库判断和一次性重建长期保留在配置加载与核心 runtime 中，会持续扩大启动路径，也无法准确回答某个旧安装已经成功执行过哪些兼容动作。
+模型 runtime 配置和 cable 派生结构会随代码演进。把旧字段兼容、旧数据库判断和一次性重建长期保留在配置加载与核心 runtime 中，会持续扩大启动路径，也无法准确回答某个旧安装已经成功执行过哪些兼容动作。
 
 项目不希望维护人工递增的产品 migration version。用户从 Git 更新源码后，需要自动、顺序且只执行一次的迁移；新 clone 的新安装则应直接使用当前结构，不回放只为旧状态准备的脚本。
 
@@ -38,7 +38,7 @@
 - `cursor == HEAD` 时没有 migration catalog 扫描或业务数据库访问。
 - 新安装不执行历史 bundle；旧配置和旧 workspace 从 baseline 顺序迁移。
 - apply、发布、verify 和 cursor 写入任一阶段崩溃后，可以安全重试且不越过失败提交。
-- 配置字段和 secret 保留；Akasha 重建不修改 `sessions.db/messages`，旧库有可验证备份。
+- 配置字段和 secret 保留；cable 重建不修改 `sessions.db/messages`，旧库有可验证备份。
 - 并发 runtime 无法绕过迁移锁，分支分叉、降级和浅历史明确失败。
 
 完整组件、状态流和场景矩阵见 [`../spark/2026-07-21-git-backed-one-shot-migrations-design.md`](../spark/2026-07-21-git-backed-one-shot-migrations-design.md)。

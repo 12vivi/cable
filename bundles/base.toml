@@ -190,8 +190,8 @@ plugin = "telegram_channel@release"
 [rows."telegram_sender"]
 plugin = "telegram_sender@release"
 
-[rows."akasha"]
-plugin = "akasha@release"
+[rows."cable"]
+plugin = "cable@release"
 
 [rows."watch"]
 plugin = "watch@release"

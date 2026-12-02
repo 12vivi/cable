@@ -7,7 +7,7 @@
 
 ## 背景
 
-Core 可以看见插件的正式调用边界，却不知道 Akasha 检索候选数、Feed 条目数等插件内部含义；
+Core 可以看见插件的正式调用边界，却不知道 cable 检索候选数、Feed 条目数等插件内部含义；
 插件知道自己的阶段和计数，却不应自行持有 Loki、Prometheus、Grafana 或任意日志字段。若 Core
 逐个认识插件领域，新增插件会产生特判；若只让插件自行计时，插件卡死时又没有边界证据。
 
@@ -41,23 +41,23 @@ plugin/generation/Fiber 恢复。取消、异常和成功沿同一个 terminal �
 structured metadata，不是 Prometheus label。只有经过真实运行观察后确认稳定、低基数的 operation、
 outcome 和数值名称，才能由外围栈聚合为指标；Core 和插件都不直接连接 Grafana 或 Prometheus。
 
-Akasha 是普通使用者：Core 不出现 Akasha 分支；Akasha 通过 `ctx.diagnostics` 上报检索阶段、候选和
+cable 是普通使用者：Core 不出现 cable 分支；cable 通过 `ctx.diagnostics` 上报检索阶段、候选和
 completion 等数值。它已有的细粒度 milestone 暂时作为现有兼容日志保留，后续只能向同一 facade
-收敛，不能建立第二个 Akasha telemetry owner。
+收敛，不能建立第二个 cable telemetry owner。
 
 ## 影响
 
 - Core 拥有边界计时、关联身份、字段白名单、脱敏和日志出口。
 - 插件拥有内部阶段名和数值含义，但不拥有 exporter、标签策略或权威运行状态。
 - `ctx.observe` 和领域 Observe bridge 不变；诊断不进入 Composition topology identity。
-- 不新增 SessionDB、plugin-data 或 Akasha schema，日志不能成为业务权威事实。
+- 不新增 SessionDB、plugin-data 或 cable schema，日志不能成为业务权威事实。
 - 本阶段不承诺 Prometheus 指标名；先用 Loki 证据收敛实际需要的低基数聚合。
 
 ## 验收
 
-- 非 Akasha fixture 能产生自动 entrypoint、嵌套内部 operation 和数值 measurement，父子关系闭合。
+- 非 cable fixture 能产生自动 entrypoint、嵌套内部 operation 和数值 measurement，父子关系闭合。
 - 成功、异常、取消和 Observe 失败隔离保持原合同，日志 sink 故障不改变业务结果。
 - Tool、Command、Job、MCP、Channel、Dashboard/插件 UI 使用同一 Core wrapper，不出现来源插件特判。
-- Akasha 的 Prompt retrieval 和 queued post-commit 使用同一 facade，handoff 不丢父因果。
-- 一次性 workspace E2E 能用同一 Turn 的 Core plugin boundary、Akasha 内部日志和 Provider milestone
+- cable 的 Prompt retrieval 和 queued post-commit 使用同一 facade，handoff 不丢父因果。
+- 一次性 workspace E2E 能用同一 Turn 的 Core plugin boundary、cable 内部日志和 Provider milestone
   区分记忆检索与模型等待。

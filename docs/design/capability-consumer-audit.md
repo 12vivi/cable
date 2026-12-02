@@ -5,7 +5,7 @@
 
 | key | 处理与真实消费者 |
 |---|---|
-| `akasha.learning.v1` | 私有耐久规则身份；Akasha `plugin.py` bind/open，恢复读取旧 learning binding |
+| `akasha.learning.v1` | 私有耐久规则身份；cable `plugin.py` bind/open，恢复读取旧 learning binding |
 | `akasha.recalls.v1` | 无消费者，删除服务与临时闭包；实际 RecallRecords 查询沿公开只读口 |
 | `computer.control.v1` | 私有工具控制 binding；Computer freeze/open 后执行当前 scope |
 | `drift.proposals.v2` | 无消费者，删除端口及变化通知；旧 proposals 仍由 DriftStore 读取和结算，不删数据 |

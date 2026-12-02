@@ -3,7 +3,7 @@
 - 状态：accepted
 - 日期：2026-10-03
 - 关联条款：SES-010、SES-011、SH-004、CTX-009、WSP-004
-- 部分替代：[未来方向草案](../design/cable-future-roadmap-issue-drafts.md) 第 6 节；补充 [0073](0073-session-scope-routes-akasha-graphs.md)
+- 部分替代：[未来方向草案](../design/cable-future-roadmap-issue-drafts.md) 第 6 节；补充 [0073](0073-session-scope-routes-cable-graphs.md)
 
 ## 背景与决定
 

@@ -1,15 +1,15 @@
-# 0086 · 会话软删除：逻辑失效可恢复，Akasha 学习与会话数据继续参与
+# 0086 · 会话软删除：逻辑失效可恢复，cable 学习与会话数据继续参与
 
 - 状态：accepted
 - 日期：2026-10-04（2026-10-04 维护者裁定确认：软删会话数据允许继续存在于
-  Akasha，只是不再在左侧栏显示——与本决策“软删不等于遗忘、目录排除”一致）
+  cable，只是不再在左侧栏显示——与本决策“软删不等于遗忘、目录排除”一致）
 - 关联条款：SES-003、SES-005、STA-003、MEM-009、WEBUI-009、MIG-001、WSP-003
-- 补充：[0073](0073-session-scope-routes-akasha-graphs.md)、[持久化状态地图](../design/persistence-state-map.md)
+- 补充：[0073](0073-session-scope-routes-cable-graphs.md)、[持久化状态地图](../design/persistence-state-map.md)
 
 ## 背景与决定
 
 Chat 前端要引入会话删除。维护者明确选择软删除：逻辑失效、物理保留、可恢复；
-并要求事先想清楚与 Akasha 等消费会话数据的插件如何交互。本层只交付服务端
+并要求事先想清楚与 cable 等消费会话数据的插件如何交互。本层只交付服务端
 能力与语义决策，前端交互在后续层实现。
 
 决定：
@@ -27,30 +27,30 @@ Chat 前端要引入会话删除。维护者明确选择软删除：逻辑失效
 4. Pins：置顶引用继续保留在 `navigation:pins` 记录中，但已软删会话不再
    返回 pin 会话行，前端以既有“会话暂不可用”占位呈现；恢复后 pin 原样可用。
    不自动减少引用（沿用“目标失联不自动减少引用”的语义）。
-5. Akasha 交互语义（经代码调查确认，见下）：软删**不等于遗忘**。已被 Akasha
+5. cable 交互语义（经代码调查确认，见下）：软删**不等于遗忘**。已被 cable
    吸收的记忆是独立事实，软删会话不删除已学记忆（书下架不抹掉读者脑中的知识）；
-   软删会话在 Akasha 图重建（重放）时**仍参与**——重放与在线学习共用同一个
+   软删会话在 cable 图重建（重放）时**仍参与**——重放与在线学习共用同一个
    `MessageConsumer`，输入是 `snapshot_heads()` 的全部会话加 `learning` 资格，
    软删不改变这两个输入，同一份 canonical 来源必须重建出同一张图。
 
-## 调查证据（Akasha 与会话数据的交互）
+## 调查证据（cable 与会话数据的交互）
 
 - 学习数据源：`Learning.samples()` 从 `MessageCatalog.snapshot_heads()` 取全部
   会话 head，只按 `attributes.learning == "eligible"` 过滤（不按 visibility、
   不按任何目录呈现状态），再读取 `sessions.db/messages` 正文；向量复用
-  `message_embeddings` 已存值（[006/0006](0006-akasha-v2-is-the-canonical-explicit-memory-engine.md)、
+  `message_embeddings` 已存值（[006/0006](0006-cable-v2-is-the-canonical-explicit-memory-engine.md)、
   F-007）。
 - 重放：`rebuild_from_catalog()` 是“空图 + 无切换上界重放同一个
   `MessageConsumer`”，输入同样是全部会话 head + 学习资格。软删会话物理存在，
   重建输入不变，因此重放自然包含软删会话；这正是“同输入可复现图”
   （F-007A）的要求。
-- 溯源引用：Akasha 图节点保存 `session_key`（`Turn.session_key`、
+- 溯源引用：cable 图节点保存 `session_key`（`Turn.session_key`、
   `Applied.session_id`、召回出处 `ContextSource.session_id`）。软删后这些引用
   全部保留；召回渲染时 `catalog.reader(hit.session_id)` 仍读得到原消息
   （消息物理保留），出处不会悬空。若未来做物理删除，出处会在渲染时
-  `召回出处消息缺失` fail-loud——所以物理删除必须走独立的 Akasha 协调协议
+  `召回出处消息缺失` fail-loud——所以物理删除必须走独立的 cable 协调协议
   （类比 interaction 撤销的 source fence，F-007C），不能借软删实现。
-- 结论：本次软删除**不需要** Akasha 任何代码改动；上述语义以本决策为准。
+- 结论：本次软删除**不需要** cable 任何代码改动；上述语义以本决策为准。
 
 ## 理由
 
@@ -75,7 +75,7 @@ Pins 保留引用而不是过滤：置顶记录只存 typed 引用，目标失�
 ## 重要替代方案为何不选
 
 - **物理删除会话及其消息**：直接违反 SES-003/INT-002 的“只有用户主动删除
-  会话时管理命令才能减少正文”，且需要附件、embedding、compaction、Akasha
+  会话时管理命令才能减少正文”，且需要附件、embedding、compaction、cable
   出处等跨 owner 级联协议与备份审计，属于独立的“遗忘”授权范围。
 - **用 `visibility=internal` 或新属性值表达删除**：attributes 接纳后不变，
   且 `visibility`/`learning` 被投递、学习等消费者按固定语义消费，复用会
@@ -91,11 +91,11 @@ Pins 保留引用而不是过滤：置顶记录只存 typed 引用，目标失�
   `sessions` 表多一列；旧库必须跑 yoyo 迁移后才能软删（未迁移库直接软删
   明确失败，读取不受影响）。
 - 维护者要求“遗忘”（彻底抹除某会话及其已学记忆）时：需新建物理删除决策，
-  含 Akasha 协调、附件/向量/compaction 级联、备份审计与恢复演练；本决策
+  含 cable 协调、附件/向量/compaction 级联、备份审计与恢复演练；本决策
   的软删语义保持不变。
 - 需要“回收站/批量管理”视图时：给 `sessions()` 增加显式 `include_deleted`
   管理参数即可，当前刻意不暴露。
-- 若 Akasha 未来改为按目录呈现状态过滤学习输入（当前不是），重放一致性
+- 若 cable 未来改为按目录呈现状态过滤学习输入（当前不是），重放一致性
   合同（F-007A）会被破坏，需先修订该合同再动过滤。
 
 ## 影响与验收
@@ -104,6 +104,6 @@ Pins 保留引用而不是过滤：置顶记录只存 typed 引用，目标失�
 - 真实行为验收（隔离 workspace + 真实 uvicorn + curl）：软删后列表消失、
   undelete 后回来、重复 delete/undelete 幂等、消息行数与正文物理保留、
   pin 引用保留且会话行缺席、直接访问带 `deleted: true`；yoyo 迁移只加列；
-  Akasha 在线学习与全量重建均仍学习软删会话的样本。
+  cable 在线学习与全量重建均仍学习软删会话的样本。
 - 校验：pyright 无新增错误、`plugin_boundary.py check`、
   `check_yoyo_migrations.py --base origin/main` 通过。

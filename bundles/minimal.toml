@@ -221,8 +221,8 @@ disabled = true
 plugin = "telegram_sender@release"
 disabled = true
 
-[rows."akasha"]
-plugin = "akasha@release"
+[rows."cable"]
+plugin = "cable@release"
 disabled = true
 
 [rows."watch"]

@@ -1,4 +1,4 @@
-# 0006 · Akasha V2 是显式记忆的唯一算法实现
+# 0006 · cable V2 是显式记忆的唯一算法实现
 
 - 状态：accepted；宿主 engine 选择与 skip 写入合同 superseded by [0041](0041-turn-effects-and-memory-plugins-are-orthogonal.md)
 - 日期：2026-07-27
@@ -6,7 +6,7 @@
 
 ## 背景
 
-旧 Akasha 把在线插件、重放脚本、图快照、Dashboard 检查器和实验性 fast/slow
+旧 cable 把在线插件、重放脚本、图快照、Dashboard 检查器和实验性 fast/slow
 路径放在同一个宿主目录。在线增长与重放分别维护相似但不相同的状态转换，难以证明
 同一组 turn 会得到同一张图。显式 recall 还可能与自动上下文查询共享可变状态，使一次
 只读工具调用影响下一次学习。
@@ -17,7 +17,7 @@
 
 ## 决定
 
-1. `akasha-v2-engine/src/akasha` 是 Akasha **图学习算法**的唯一源码。宿主保存其镜像并在
+1. `akasha-v2-engine/src/akasha` 是 cable **图学习算法**的唯一源码。宿主保存其镜像并在
    `plugins/akasha/UPSTREAM.json` 固定 upstream commit、Git tree 和内容摘要。
    2026-09-18 勘误：宿主侧的持久化、消费进度与重建接线属于 Agent 自有职责，已按
    [MEM-009](../projectneed.md) 收口为单一实现（删除 `infrastructure/sparse_index/`、
@@ -38,7 +38,7 @@
 6. 用户可见结果保留“左脑记忆：精确回忆”和“右脑记忆：联想补全”两条 lane。
    左脑最多五条 dense 命中；右脑按稳定 turn ID 去重后排除左脑项。每条 lane 内按时间
    从近到远显示，日期为 `MM-DD`，assistant 正文最多 50 个字符。
-7. 旧 `/akashalast` 和 Akasha 图 Dashboard 不再属于运行时接口。`AkashaPlugin`
+7. 旧 `/akashalast` 和 cable 图 Dashboard 不再属于运行时接口。`AkashaPlugin`
    提供桌面端与移动端只读 Inspector：它只从 V2 sidecar 重建线索、可选扩散路径、
    左右脑召回和实际 Prompt 记忆块，不提供任意 SQL、图遍历或记忆修改；记忆能力仍由
    `MemoryPlugin` 提供。
@@ -59,7 +59,7 @@
 
 - 宿主 memory engine 仍使用 `engine = "akasha"`，调用者不需要认识 V2 内部类型。
 - 更新算法必须先在 upstream 提交，再重新镜像并更新三项身份；禁止直接改宿主镜像。
-- 现存旧 Akasha 配置和数据库不能被新 loader 猜测兼容。部署前需要在隔离快照完成
+- 现存旧 cable 配置和数据库不能被新 loader 猜测兼容。部署前需要在隔离快照完成
   embedding 审计、全量重建和原子 sidecar 切换；本决策不授权修改正式 workspace。
 - Dashboard 与移动端提供只读 Inspector，但不恢复私有图入口。Inspector 没有新的
   持久化 owner；逐节点扩散 capture 缺失时必须明确显示为“未保存路径”，不能推断为
@@ -76,9 +76,9 @@
 - Docker runtime 使用独立 workspace 完成 query、持久化、自动上下文、显式 recall 和
   下一轮提交；正式 workspace 的文件摘要与 mtime 不变。
 - Inspector 桌面 API、当前回复下方的移动端召回和移动端检索列表都只读取 V2 sidecar；
-  左右脑内容与实际 Prompt 重建结果一致，且不暴露 Akasha Graph。
+  左右脑内容与实际 Prompt 重建结果一致，且不暴露 cable Graph。
 - 移动 recall 卡片使用 `akasha.recall-card.v1` 有界投影，不包含完整正文或未渲染的
   Inspector 字段；最坏 Unicode fixture 的编码结果小于 16KiB。
 
 完整调用链、状态所有权和迁移 Gate 见
-[`../design/akasha-v2-runtime-migration.md`](../design/akasha-v2-runtime-migration.md)。
+[`../design/cable-v2-runtime-migration.md`](../design/cable-v2-runtime-migration.md)。

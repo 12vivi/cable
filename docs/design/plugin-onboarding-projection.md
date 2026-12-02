@@ -7,7 +7,7 @@
 - 关联需求：ONB-001、PLG-003、PLG-006、PLG-010、PLG-014、PLG-016、STA-001～STA-003、ERR-001。
 - 关联设计：[能力与执行归属](issue-766-orthogonal-capabilities.md)、[单图插件系统](issue-750-plugin-publication-simplification.md)、[模型配置](runtime-model-registry-and-onboarding.md)、[WebUI 组合](web-ui-plugin-composition.md)、[持久化状态地图](persistence-state-map.md)。
 
-本设计将模型、渠道、Akasha 与 Wake 的初始配置组合为普通插件页面。
+本设计将模型、渠道、cable 与 Wake 的初始配置组合为普通插件页面。
 业务插件拥有开关、配置、校验与运行状态；onboarding 只拥有注册、排序和展示；
 Core 提供真实依赖图、正式配置应用与无配置启动能力。
 实现位置、关键决断与验证边界见 §11；旧入口清单保留为迁移对账。
@@ -18,7 +18,7 @@ Core 提供真实依赖图、正式配置应用与无配置启动能力。
 |---|---|---|
 | 模型连接 | models、codex、opencode_go、openai_compatible | 选择连接方式，校验连接并选默认模型；按需配置向量模型 |
 | 渠道 | channels、telegram_channel、telegram_sender、qq_channel、qq_sender | 各自开启或关闭；开启时配置凭据、接收范围或发送连接 |
-| Akasha 情景记忆 | akasha | 开启或关闭；开启需要可用向量模型 |
+| cable 情景记忆 | akasha | 开启或关闭；开启需要可用向量模型 |
 | 主动联系 | wake | 前置满足时开启或关闭，选择发送目标；前置关闭时只允许下一步 |
 
 当前内置源码没有独立 proactive 插件；本次使用 wake，不新建第二套主动流程。
@@ -26,7 +26,7 @@ Core 提供真实依赖图、正式配置应用与无配置启动能力。
 无模型时离开页面不算完成或跳过，Chat 保持真实空状态。
 
 Computer、手机配对、Markdown 记忆、Scheduler、人格编辑不新增引导步骤。
-Akasha 只控制自己的学习、召回与兴趣能力，文案必须写“Akasha 情景记忆”，不能声称关闭所有记忆。
+cable 只控制自己的学习、召回与兴趣能力，文案必须写“cable 情景记忆”，不能声称关闭所有记忆。
 Markdown 记忆保持原行为；prompt 只接住旧 setup 中创建缺失人格文件的工作。
 基础插件保留在图里，只有需要用户配置的项显示为步骤。
 
@@ -41,7 +41,7 @@ Markdown 记忆保持原行为；prompt 只接住旧 setup 中创建缺失人格
 | Core 不解释 Config，准备 generation 时读取并归档固定输入 | agent/plugin_composition/config_input.py、agent/plugins/input_preparation.py | 不能把写文件当成运行已采用 |
 | 模型使用自己的库、revision 和连接表单扩展点 | plugins/models/plugin.py、plugins/codex/plugin.py | 直接复用，不搬入引导状态 |
 | Telegram/QQ 的 channel、sender 各有 enabled 与独立配置 | 对应 plugin.py、config.py、configure.py | 迁移 Web 表单，不发明彼此的硬依赖 |
-| Akasha、Wake 没有本次要求的完整开关 | plugins/akasha/plugin.py、plugins/wake/api.py | 实现真实停用，不只隐藏 UI |
+| cable、Wake 没有本次要求的完整开关 | plugins/akasha/plugin.py、plugins/wake/api.py | 实现真实停用，不只隐藏 UI |
 | Wake 依赖 SEMANTIC_INTEREST，具体 sender 到执行时才按名称绑定 | plugins/wake/plugin.py、plugins/wake/runtime.py | 补具名发送能力与实际选择依赖 |
 | UI 已能成为可选子 Fiber | docs/design/issue-766-orthogonal-capabilities.md | 沿用相同方式接 onboarding |
 | runtime catalog 未完整公开 provider 边 | agent/plugin_composition/runtime_catalog.py、context.py | 补窄只读图查询 |
@@ -77,7 +77,7 @@ provider 与策略仍在普通插件。配置应用涉及正式输入提交和�
 | projection.py | 从图排序并合并 owner 状态；不写业务数据 |
 | dashboard 与 Web 源码 | 返回视图，显示表单和下一步；复用 UI.register、模块摘要与同源路由 |
 
-必需依赖只允许通用 UI、只读图等能力。onboarding 不依赖 models、channels、Akasha、Wake、
+必需依赖只允许通用 UI、只读图等能力。onboarding 不依赖 models、channels、cable、Wake、
 任一 sender、Message writer 或安装器；不维护数据库。页面位置只是临时 UI 状态。
 
 注册最小信息：稳定 key、group、显示文案、对应功能 Fiber 引用、只读状态入口、既有表单模块/路由。
@@ -100,7 +100,7 @@ owner 由贡献 Context 确定，不能自报其他身份；不另填 depends_on
 通过 ctx.inject 接入引导，不在业务主 apply 中硬 require ONBOARDING。
 配置/引导分支不能放在 enabled 判断或全部业务依赖之后，否则关闭后无法再次配置。
 
-关闭功能仍保留配置、运行分支的声明和稳定业务接口。例如 Akasha 兴趣接口明确报告
+关闭功能仍保留配置、运行分支的声明和稳定业务接口。例如 cable 兴趣接口明确报告
 disabled/unavailable；实际运算仅在运行分支就绪时通过该分支的受保护入口执行。
 未启用的执行调用必须明确失败，不返回假成功。这让冷启动也能从同一图找到 provider owner，
 不依赖旧活跃图缓存、静态扫描或另一张手填依赖表。
@@ -116,12 +116,12 @@ disabled/unavailable；实际运算仅在运行分支就绪时通过该分支的
 | models / 驱动 | 保留现有模型目录、连接与状态接口 | 连接可用性沿现有实现；不为引导再造执行接口 |
 | Telegram/QQ channel | 自身配置、状态、可选设置与引导 | 将现有 CHANNELS、CHANNEL_INPUT、来源会话等业务依赖移入 child；仅开启时注册真实 channel |
 | Telegram/QQ sender | 自身配置、状态、可选设置与引导；向 delivery 可选贡献候选 | 依赖原发送目录与宿主凭据/消息/附件接口；仅开启时注册实际 sender 与具名能力 |
-| Akasha | 自身配置/状态；稳定的 SEMANTIC_INTEREST 接口 | 原模型向量、消息投影、材料、工具等依赖移入 child；学习、召回、兴趣运算和资源归 child |
+| cable | 自身配置/状态；稳定的 SEMANTIC_INTEREST 接口 | 原模型向量、消息投影、材料、工具等依赖移入 child；学习、召回、兴趣运算和资源归 child |
 | Wake | 自身配置/状态、可选设置与引导 | 原 models、reply、delivery、eventmail、drift、SEMANTIC_INTEREST 等依赖移入 child；选定后再加入具名 sender；原程序/工具/监听器归 child |
 
 这里稳定接口只用于确有消费者的能力；Wake 不为引导新建一个空执行门面。
 disabled：设置存在、状态明确、拒绝新业务；missing：设置存在、报告缺失 key/provider；
-uninstalled：该 owner 的接口和贡献均撤回。Akasha 的稳定兴趣接口不持有脱离 child 寿命的
+uninstalled：该 owner 的接口和贡献均撤回。cable 的稳定兴趣接口不持有脱离 child 寿命的
 旧 worker；调用必须经当前 child 的受保护入口，无 worker 时明确不可用。
 
 ## 4. 子层级与排序
@@ -137,7 +137,7 @@ onboarding
 │  ├─ Codex
 │  ├─ OpenAI-compatible
 │  └─ OpenCode
-├─ Akasha 情景记忆
+├─ cable 情景记忆
 └─ Wake 主动联系
 ~~~
 
@@ -183,7 +183,7 @@ provider 缺席的边返回 unresolved key/reason，不能猜测卸载插件的 
 这是声明结构，不代表运行可用性；拆开功能分支和补 sender 边后重算，不能固定成 priority。
 同层同数量按名字排时 channels 在 models 前，不增加“模型永远第一”特判。
 这指分组/插件目录的平局规则。channels 本身没有配置步骤，驱动也只是 models 的表单选项；
-本次实际可执行步骤因此是 models → L1 的 sender/channel → Akasha → Wake。
+本次实际可执行步骤因此是 models → L1 的 sender/channel → cable → Wake。
 左侧分组负责定位，页脚下一步只服从实际步骤序，不按分组标题强迫连续填写。
 
 ### 4.3 选择具体 sender 后建立真实依赖
@@ -200,7 +200,7 @@ Wake 从这个目录展示候选，只为已选目标建立动态 ctx.inject 依
 目录与绑定均归 delivery，onboarding 不读取它或维护第二份发送目录。
 有未配置的候选就返回其配置入口；没有候选就说明缺少发送能力。
 关闭一个 sender 只使该目标不可选，不阻断其他渠道。
-关闭 Telegram 收件不自动关闭独立发送；关闭 Akasha 会使需要兴趣能力的 Wake 不可开启。
+关闭 Telegram 收件不自动关闭独立发送；关闭 cable 会使需要兴趣能力的 Wake 不可开启。
 这些前置由业务 owner 判断，引导不维护插件名称规则。
 
 ## 5. 状态与配置应用
@@ -341,7 +341,7 @@ CredentialRef。删问答不等于删升级能力。实施时将转换函数及�
   跳转实现；不能照旧设计的文字删除一个不存在的模型跳转 adapter。真实误判在上表的 Chat 消费端。
 - [settings_api.py](../../bootstrap/settings_api.py) 的 `/settings → /#models` 是旧 URL 重定向，
   web_shell 的旧设置写接口已经返回 410；它们不是仍在运行的配置问答，本轮不顺带移除。
-- Akasha/Wake 当前没有对应 configure.py；本次给它们补开关与配置页，不虚列旧向导删除项。
+- cable/Wake 当前没有对应 configure.py；本次给它们补开关与配置页，不虚列旧向导删除项。
 
 ### 6.4 退役顺序
 
@@ -384,7 +384,7 @@ onboarding 不 import Wake、不 inject WAKE_*、不要求固定步骤数量或 
 
 - 新安装功能缺启用决定时不运行，报告待决定，不把默认值冒充用户选择。
 - 对已有正式选择，由插件显式升级配置：保留原开关，缺新字段时按旧版本已定义行为补齐。
-  旧 Telegram/QQ 显式布尔值原样保留，旧字段缺失沿旧默认 false；旧 Akasha/Wake 缺字段
+  旧 Telegram/QQ 显式布尔值原样保留，旧字段缺失沿旧默认 false；旧 cable/Wake 缺字段
   补 true，保留原有自动工作意图；其缺向量/缺目标等实际状态仍单独报告，不假称可用。
 - 安装/输入升级 owner 明确提供新安装或升级来源，不用文件时间、凭据残留或聊天记录猜测。
 - 已有决定无需反复问；新业务决定才新增待配置项。改 step key 不重置业务配置。
@@ -410,7 +410,7 @@ onboarding 不 import Wake、不 inject WAKE_*、不要求固定步骤数量或 
 1. 补 Supervisor 无配置存活和自身配置应用端口，证明设置可打开、配置真正采用。
 2. 做普通 onboarding 注册表/投影/页面，先接 models 和 Telegram sender。
 3. 接渠道分组与剩余 Telegram/QQ 表单，验证独立开关、校验与重启恢复。
-4. 接 Akasha、Wake 的真实开关和具名发送目标，验证依赖阻断与恢复。
+4. 接 cable、Wake 的真实开关和具名发送目标，验证依赖阻断与恢复。
 5. 所有替代入口完成后删除 CLI 插件问答，接住 prompt 初始化和 Chat 设置入口。
 
 本次交付包含实现、commit、push 和 PR，不包含合并或部署。按 WORKFLOW 完成概念验证与静态检查，
@@ -421,7 +421,7 @@ onboarding 不 import Wake、不 inject WAKE_*、不要求固定步骤数量或 
 | 无 config.toml | 2236 壳层可配置模型和渠道，不被未就绪业务杀死 |
 | 排序 | provider 在前，数量/名字打破平局，输入枚举顺序不影响结果 |
 | Telegram sender 开启 | 无效凭据失败，正式采用后才显示开启，重启保留 |
-| 关闭 Akasha | 停止新学习/召回/兴趣运算；Wake 不接纳新职责，页面仅下一步；原数据保留 |
+| 关闭 cable | 停止新学习/召回/兴趣运算；Wake 不接纳新职责，页面仅下一步；原数据保留 |
 | 恢复前置 | 未决定项重新待选，明确关闭项仍关闭，原开启项按原配置恢复 |
 | 关闭所选 sender | 对应 Wake 目标不可用，其他发送者和无关插件不受影响 |
 | 卸载 Wake | 引导仍可配置模型和渠道，只有 Wake 步骤消失，数据保留 |
@@ -461,7 +461,7 @@ onboarding 不 import Wake、不 inject WAKE_*、不要求固定步骤数量或 
 
 ```text
 ┌ Core：当前 Context → 自身配置输入 → selection CAS → 排空/启动 → 回执 ┐
-│ 不识别 models、Telegram、Akasha、Wake，也不保存引导进度               │
+│ 不识别 models、Telegram、cable、Wake，也不保存引导进度               │
 └───────────────────────────────────────────────────────────────────┘
       ▲ 插件提交自己的配置                 │ 只读当前依赖提供者
 ┌─────┴──────────────────┐      ┌─────────▼───────────────────────┐
@@ -474,7 +474,7 @@ onboarding 不 import Wake、不 inject WAKE_*、不要求固定步骤数量或 
 - `agent/plugins/manager.py` 归档同一代码制品的新配置，沿原局部换代路径采用；请求返回后由宿主任务继续排空，避免请求等自身卸载。
 - `config_updates` 位于原 reload journal，持有请求身份、旧/新 input ref、阶段与错误；是应用回执，不是引导进度。新增 Core yoyo migration 先备份已有 journal，只增表。
 - `onboarding` 不导入其他插件实现。业务插件可选注入 `ONBOARDING`；卸载引导只回收这些贡献子分支。
-- 配置根分支持续提供设置；实际业务放在有依赖的子 Fiber。关闭 Akasha 停止学习、召回与兴趣运算；稳定兴趣入口只报告不可用。Wake 不再接纳新职责，原始消息和回执保留。
+- 配置根分支持续提供设置；实际业务放在有依赖的子 Fiber。关闭 cable 停止学习、召回与兴趣运算；稳定兴趣入口只报告不可用。Wake 不再接纳新职责，原始消息和回执保留。
 - Delivery 区分可配置候选与实际 sender 注册。具名 sender ServiceKey 随实际注册 Effect 回收；Wake 只依赖自己选择的 sender。
 
 ### 11.2 界面与正常状态
@@ -487,12 +487,12 @@ onboarding 不 import Wake、不 inject WAKE_*、不要求固定步骤数量或 
 - 模型驱动继续通过 `models.connection-types.v1` 提供 Codex、OpenCode 和兼容 API 选项，不变成互相依赖的强制步骤。
 - 原模型页缺少新增向量模型入口。本次补齐“添加向量模型”：新建或复用连接、读取目录或填写模型名，以两段固定文本实际试算维度；保存时重新验证，并原子添加与设为默认。维度不从模型名字猜测；保持原模型存储和验证 owner，不新建 Core 配置协议。
 - Wake 只列出已有、可列举会话的真实 channel origin 和已注册 sender；不要求用户填写内部 session ID。没有会话时明确提示先建立对话，不擅自发送测试消息。
-- Wake 关闭后仍能只读历史。新安装尚无 Akasha 图时返回明确的“尚未建立”状态，不制造空学习成功。
+- Wake 关闭后仍能只读历史。新安装尚无 cable 图时返回明确的“尚未建立”状态，不制造空学习成功。
 
 ### 11.3 安装与旧入口退役
 
 - 新安装制品可以提供 `initial_config.json`。内置可选功能用 `enabled: null`；只有首次固定输入采用它。选中输入在业务启动前写入缺失的配置文件，防止后来更新把“未决定”误读成老用户默认开启。
-- 旧输入缺少 enabled 时保留既有默认：渠道 false，Akasha/Wake true。已有配置始终优先；关闭和卸载均不删除数据或凭据。
+- 旧输入缺少 enabled 时保留既有默认：渠道 false，cable/Wake true。已有配置始终优先；关闭和卸载均不删除数据或凭据。
 - `setup` 收窄为幂等 Core 初始化，已有配置不覆盖；默认启动入口在迁移之前调用同一初始化路径，Supervisor 接收已准备好的配置。Core 不擅自安装业务插件，插件组合仍由 distribution profile 拥有。
 - 默认 profile 加入内置渠道、记忆、Wake、引导及模型连接方式；未决定的功能不运行。安装操作与业务配置不再混为一套 CLI 问答。
 - 删除四个渠道 `configure.py` 的问答，旧 TOML 转换移到各自 `upgrade_config.py --data-dir PATH`；不在引导中自动迁移。
@@ -559,7 +559,7 @@ Models 仍拥有凭据、模型、revision 和默认选择。驱动可贡献 `pr
 
 `embeddingApiKey` 是连接表单贡献的显式能力声明，只为支持 API Key 与实际向量探测的连接提供新建入口；Models 不按 provider ID 特判。新建、已有连接复用同一个 Models 试算端口，已有密钥通过 owner 读取，页面不获得密钥。试算不写入，编辑与关闭取消旧展示请求，迟到结果按草稿指纹和请求序号丢弃。保存时重新试算，并由 store CAS 防止旧 revision 提交。
 
-`make_default_embedding` 仅允许向量模型；与新增连接、模型在同一个 SQLite 事务内提交。默认选择失败时新增记录也不提交，不制造跨插件回滚。已保存的同型号入口复用现有记录，由 Models 同一个命令重验后再 CAS 设置默认；维度改变要求独立连接，不覆盖旧空间。记忆、Wake 与渠道开关不因此改变。既有图空间与新默认不同仍沿 Akasha 现行阻塞合同，不删除、混写或自动重建。
+`make_default_embedding` 仅允许向量模型；与新增连接、模型在同一个 SQLite 事务内提交。默认选择失败时新增记录也不提交，不制造跨插件回滚。已保存的同型号入口复用现有记录，由 Models 同一个命令重验后再 CAS 设置默认；维度改变要求独立连接，不覆盖旧空间。记忆、Wake 与渠道开关不因此改变。既有图空间与新默认不同仍沿 cable 现行阻塞合同，不删除、混写或自动重建。
 
 驱动返回的试算结果在 Models 扩展边界集中核对：embedding 用途、原请求型号、正整数维度与 probe 来源缺一不可；违反合同直接报程序错误，不能由前端强制改用途后保存。服务入口也拒绝已有连接与新草稿同时提供。
 
@@ -661,7 +661,7 @@ Shell 的位置由 hash 路由拥有，只监听 hashchange。一次 fragment �
 - base #807 `1b33d47f`；唯一 writer Codex。change_type=bugfix；capability_owner=Plugin UI provider 的严格 revision/权限与 Web runtime 的已加载模块；consumer_scope=Web；runtime_patch=false。HTTP adapter 只把既有 stale/unavailable 异常转成结构化 code 与可读 message，不放宽 Core 校验。
 - 仅 HTTP 409 且 `detail.code=plugin_ui_stale_revision` 启动只读正式目录核对。并发请求共享一次在途读取；GET 10 秒、模块导入既有 5 秒截止；一个恢复周期只有一次自动尝试，收到当前 revision 的合法成功响应后才重新允许下一次恢复。旧 POST 查询不重放；真实新模块激活后由新 renderer/context 发自己的合法查询。普通 409、403、429、网络错误不触发该核对。
 - 继续复用现有 catalog、definitions、activation、revision 缓存和 query owner。目录更新/模块失败期间只保留这个 slot 和同一 Message/Turn/context 已经挂载的卡片；新 slot 或上下文变化不能挂载旧模块。query 边界先拒绝过期/故障上下文，旧模块不能借新 revision 查询或使用新缓存。插件真正缺席时原 renderer 正常清理，显示本页展示已卸载，不称为 0 项记忆。
-- Akasha 只保存本标签页至多64个非空 lane 展开标志，按 Session/Message/Turn/source 分开；不缓存正文、查询结果、目录或版本，不写服务端。普通失败保留原卡片；更新失败文字区分情景记忆展示，并有“刷新页面”实际操作。旧 owner 的迟到响应继续被既有队列和 alive 清理拒绝。SecurityError/QuotaExceededError 只降级可选展开标志并记录诊断，先清 alive/timer 后保存；空值删除、读取即消费。精确 unavailable 404 不冒充 stale，但提供用户明确触发的真实刷新页面动作。
+- cable 只保存本标签页至多64个非空 lane 展开标志，按 Session/Message/Turn/source 分开；不缓存正文、查询结果、目录或版本，不写服务端。普通失败保留原卡片；更新失败文字区分情景记忆展示，并有“刷新页面”实际操作。旧 owner 的迟到响应继续被既有队列和 alive 清理拒绝。SecurityError/QuotaExceededError 只降级可选展开标志并记录诊断，先清 alive/timer 后保存；空值删除、读取即消费。精确 unavailable 404 不冒充 stale，但提供用户明确触发的真实刷新页面动作。
 - 持久化：Message 只追加；图、向量、反馈与配置仍由原 owner 增加/更新。本修复没有 SQL 写入、迁移、数据减少或第二个 Telegram poller。正式卸载/重装和隔离重启前做原生备份并逐项比对旧行；源码恢复点为任务目录 backups/issue808/baseline。
 
 ```text

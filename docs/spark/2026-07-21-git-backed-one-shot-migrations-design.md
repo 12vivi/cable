@@ -278,7 +278,7 @@ runner 在 runtime 初始化和 provider 构造之前运行。配置迁移完成
 - legacy 与新结构混杂且无法确定优先级时返回 `BLOCKED`，不猜测覆盖。
 - 发布后使用当前配置边界重新加载，并证明角色都能解析到预期 runtime。
 
-Akasha 派生库与 provider runtime 配置没有同一个不变量，不属于本 bundle。需要重建时必须由独立、显式的数据管理操作发起，不得阻塞常规 runtime 启动。
+cable 派生库与 provider runtime 配置没有同一个不变量，不属于本 bundle。需要重建时必须由独立、显式的数据管理操作发起，不得阻塞常规 runtime 启动。
 
 ## 12. 性能模型
 
@@ -328,7 +328,7 @@ T_stable = git_rev_parse + read_small_cursor + compare
 
 - 在 apply、原子发布、verify 和 cursor 写入各阶段注入进程终止，重启后结果只出现一次。
 - 配置迁移前后核对字段、权限、未知键、secret 不出现在日志。
-- Akasha 重建核对 `sessions.db/messages` 与 embedding write set 为零，原库 backup 可恢复，新库 integrity/parity 通过。
+- cable 重建核对 `sessions.db/messages` 与 embedding write set 为零，原库 backup 可恢复，新库 integrity/parity 通过。
 - 两个并发启动只能有一个 migration owner，另一个不能启动 runtime。
 - 从备份恢复到隔离 workspace，执行 Config load、SQLite integrity 和只读关键路径 smoke。
 
@@ -340,7 +340,7 @@ T_stable = git_rev_parse + read_small_cursor + compare
 
 1. 建立 migration root、固定 baseline、sidecar cursor、锁和 Git catalog；先用无业务写入的测试 bundle 验证顺序与快速路径。
 2. 接入启动顺序和 fresh/legacy 分类，保证迁移发生在 `init_workspace` 与 runtime 构造之前。
-3. 加入首批模型 runtime 配置与 Akasha rebuild adoption bundle。
+3. 加入首批模型 runtime 配置与 cable rebuild adoption bundle。
 4. 加入 append-only CI policy、故障注入、隔离恢复与系统边界 Gate。
 5. 更新 README，说明普通用户只需 pull 后启动、失败时如何查看迁移错误和恢复备份。
 

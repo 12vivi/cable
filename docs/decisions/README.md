@@ -31,11 +31,11 @@
 | [0144](0144-paper-uses-the-corrected-palette.md) | accepted | 纸感使用校正后的配色，合并原纸感与校正版选项 | WEBUI-001～WEBUI-007 |
 | [0143](0143-radius-joins-the-brand-contract.md) | accepted / implemented for review | 圆角进入品牌合同：五级刻度与同心规则 | WEBUI-007 |
 | [0142](0142-theme-families-and-palette-rules.md) | accepted / implemented for review | 主题按「配色 × 明暗」选择，内置配色遵守同一组感知规则 | WEBUI-001～WEBUI-007 |
-| [0141](0141-akasha-recall-injects-an-index.md) | accepted / implemented for review | Akasha 自动召回只注入索引，原文用 fetch_messages 按需读取 | MEM-009、MEM-013 |
+| [0141](0141-cable-recall-injects-an-index.md) | accepted / implemented for review | cable 自动召回只注入索引，原文用 fetch_messages 按需读取 | MEM-009、MEM-013 |
 | [0140](0140-design-workbench-replaces-sites.md) | accepted / implemented for review | 设计工作台：Agent 和用户在同一块 open-pencil 画布上做设计，取代“网站” | WEBUI-008 |
 | [0139](0139-deploy-falls-back-instead-of-staying-down.md) | accepted / implemented for review | 部署失败回到原版本，外置插件坏掉不拖垮 Core | RUN-004、MIG-001、PLG-013 |
-| [0138](0138-akasha-dense-is-single-threaded.md) | accepted / implemented for review | Akasha 的 dense 打分固定单线程 BLAS，学习检索不算模式补全 | MEM-009、MEM-013、ERR-001 |
-| [0137](0137-akasha-publishes-in-place-increments.md) | accepted / implemented for review | Akasha 检查点原地增量发布，随时钟变化的派生列不入库 | MEM-009、MEM-013、ERR-001 |
+| [0138](0138-cable-dense-is-single-threaded.md) | accepted / implemented for review | cable 的 dense 打分固定单线程 BLAS，学习检索不算模式补全 | MEM-009、MEM-013、ERR-001 |
+| [0137](0137-cable-publishes-in-place-increments.md) | accepted / implemented for review | cable 检查点原地增量发布，随时钟变化的派生列不入库 | MEM-009、MEM-013、ERR-001 |
 | [0134](0134-compaction-covers-message-identities.md) | accepted / implemented for review | 摘要按消息身份覆盖，开放来源不阻挡后续批次 | CTX-007、MEM-011、SES-005 |
 | [0133](0133-agent-runs-as-the-host-user.md) | proposed / implemented for review | Agent 的执行与网络等同宿主用户本人 | SEC、PLG |
 | [0132](0132-computer-human-input-wins.md) | proposed / implemented for review | Computer 不再接管：谁在动谁用 | PLG-017、WEBUI-008 |
@@ -45,10 +45,10 @@
 | [0128](0128-cache-usage-checkpoint.md) | accepted / implemented for review | 缓存效率用量落可重建检查点，重启后只扫新增 Turn | STA、WEBUI-008 |
 | [0127](0127-web-modules-own-their-data.md) | accepted / implemented for review | Web 模块拥有自己的数据，页面挂载只读不取 | WEBUI-008 |
 | [0121](0121-conversation-workbench-tabs.md) | proposed | 对话工具区升级为按会话组织的工作台：会话上下文、意图路由、正交标签 | WEBUI-008、PLG-014、PLG-016、SES-009 |
-| [0118](0118-akasha-publishes-trajectory-checkpoints.md) | proposed / implemented for review | Akasha 按批发布轨迹检查点，可重建性由重放等价守护 | MEM-009、MEM-013、ERR-001 |
+| [0118](0118-cable-publishes-trajectory-checkpoints.md) | proposed / implemented for review | cable 按批发布轨迹检查点，可重建性由重放等价守护 | MEM-009、MEM-013、ERR-001 |
 | [0115](0115-computer-manual-restart-from-failed.md) | proposed / implemented for review | Computer 出错后由用户重启电脑，整组结束旧运行时再唤醒 | PLG-017、ERR-001、STA-003 |
 | [0113](0113-verify-bytes-at-install-boundary.md) | proposed / implemented for review | 字节完整性只在安装边界校验，运行时不重复取摘要 | PLG、MIG |
-| [0112](0112-akasha-reads-validated-consumption.md) | proposed / implemented for review | Akasha 只读面板沿用消费状态校验 | MEM、STA、ERR |
+| [0112](0112-cable-reads-validated-consumption.md) | proposed / implemented for review | cable 只读面板沿用消费状态校验 | MEM、STA、ERR |
 | [0111](0111-remove-unconsumed-business-ports.md) | proposed / implemented for review | 删除没有消费者的业务端口 | PLG、STA |
 | [0108](0108-bundles-are-composition-inputs.md) | proposed / implemented for review | Bundle 分层整行替换，选择仍唯一 | PLG、RUN、MIG |
 | [0107](0107-restore-missing-vectors-before-reading-memory.md) | proposed / implemented for review | 按原模型空间补齐丢失的派生向量 | STA、MEM、MIG |
@@ -58,14 +58,14 @@
 | [0091](0091-skill-sources-are-layered-providers.md) | proposed | Skill 来源是分层 Provider，本地目录不必打包成插件 | PLG-009、PLG-014、PLG-016、CTX-004 |
 | [0092](0092-computer-viewing-and-control.md) | proposed；多观看者部分由 0123 替代，接管由 0132 替代 | Computer 多目标观看与人工接管分开 | PLG-017、WEBUI-008 |
 | [0088](0088-computer-streams-h264-over-dashboard-websocket.md) | proposed | Computer 经现有 Dashboard WebSocket 传输 H.264 | PLG-017、RUN-016、WEBUI-008 |
-| [0086](0086-session-soft-delete-and-akasha-replay.md) | accepted | 会话软删除：逻辑失效可恢复，Akasha 学习与重放继续参与 | SES-003、SES-005、STA-003、MEM-009、WEBUI-009 |
+| [0086](0086-session-soft-delete-and-cable-replay.md) | accepted | 会话软删除：逻辑失效可恢复，cable 学习与重放继续参与 | SES-003、SES-005、STA-003、MEM-009、WEBUI-009 |
 | [0087](0087-session-title-override.md) | proposed | 会话标题覆盖：显式管理状态，空值回到推导标题 | SES-003、WEBUI-009 |
 | [0085](0085-project-default-and-session-working-directory.md) | accepted | Project 固定默认目录，Session 独立当前目录与请求规则 | SES-011、SH-004、CTX-009 |
 | [0084](0084-computer-keeps-identity-without-an-idle-desktop.md) | accepted；桌面部分由 0123 替代 | Computer 保存身份、按需唤醒与空闲回收 | PLG-017、STA-003、BAK-001、ERR-001 |
 | [0083](0083-short-workflow-preserves-design-intent.md) | accepted | 精简流程、短 PR、行为验证与按风险备份，保留设计意图 | WBK、GOV、BAK-001、TST-001～TST-006 |
 | [0079](0079-parallel-tool-calls-commit-in-model-order.md) | accepted | 并行工具调用重叠执行，按模型顺序提交 | PRM-004、SES-003～SES-005、RUN-003、STA-001 |
 | [0077](0077-trust-installed-runtime-inputs.md) | accepted | 信任已安装的运行材料，删除运行时摘要复验 | PLG-001、PLG-002、PLG-009、ERR-001 |
-| [0073](0073-session-scope-routes-akasha-graphs.md) | accepted / implemented（首版） | Session scope 宽键路由 Akasha 物化图 | SES-010、MEM-009、MEM-013、CTRL-003 |
+| [0073](0073-session-scope-routes-cable-graphs.md) | accepted / implemented（首版） | Session scope 宽键路由 cable 物化图 | SES-010、MEM-009、MEM-013、CTRL-003 |
 | [0076](0076-android-shell-retires-legacy-mobile-stack.md) | accepted / implementing | Android Shell 取代旧 Mobile 协议与 OTA | MOB-001、WEBUI-001～WEBUI-004、AKC-001～AKC-002 |
 | [0075](0075-host-bridge-runtime-recovery.md) | accepted | Host Bridge 运行期按故障范围恢复 | RUN-013、RUN-015、SH-001～SH-003、ERR-001 |
 | [0074](0074-deployment-policy-belongs-to-operator.md) | accepted | 部署者选择备份、插件映射与迁移 | MIG-001、MIG-002、BAK-001、PLG-013、WSP-003 |
@@ -76,7 +76,7 @@
 | [0003](0003-core-capability-ownership-is-semantic.md) | accepted | 核心能力归属由权威语义决定 | MOB-001、GOV-001～GOV-005 |
 | [0004](0004-cross-repository-evidence-is-an-immutable-combination.md) | accepted | 跨仓库证据绑定不可变组合 | GOV-005、TST-006～TST-008 |
 | [0005](0005-git-cursor-drives-one-shot-migrations.md) | superseded | Git cursor 驱动一次性兼容迁移 | MIG-001、MIG-002、WSP-003、BAK-001 |
-| [0006](0006-akasha-v2-is-the-canonical-explicit-memory-engine.md) | accepted | Akasha V2 是显式记忆的唯一算法实现 | MEM-009、SES-003、GOV-005、TST-002、TST-005 |
+| [0006](0006-cable-v2-is-the-canonical-explicit-memory-engine.md) | accepted | cable V2 是显式记忆的唯一算法实现 | MEM-009、SES-003、GOV-005、TST-002、TST-005 |
 | [0008](0008-plugin-runtime-publishes-only-committed-snapshots.md) | superseded | 插件运行时只发布已提交快照 | PLG-001～PLG-008、GOV-005、TST-006～TST-008 |
 | [0010](0010-provider-default-output-and-benchmark-diagnostics.md) | accepted | Provider 默认输出边界与 Benchmark 诊断边界 | RUN-006、TST-009 |
 | [0011](0011-benchmark-concurrency-six.md) | accepted | Benchmark 隔离实例并发上限提高到六 | TST-009、WSP-004、SH-001 |

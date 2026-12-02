@@ -8,7 +8,7 @@
 
 ## 背景
 
-旧实现为每个 candidate 重新 import、挂载并复制全部 v3 插件。修改一个无状态插件也会再次启动 Akasha，并把 `memory/`、`sessions.db` 投影到验证区。普通文件复制不是数据库快照；Akasha 读取到不一致副本时会重建索引。验证因此改变了与候选无关的生命周期和持久状态。
+旧实现为每个 candidate 重新 import、挂载并复制全部 v3 插件。修改一个无状态插件也会再次启动 cable，并把 `memory/`、`sessions.db` 投影到验证区。普通文件复制不是数据库快照；cable 读取到不一致副本时会重建索引。验证因此改变了与候选无关的生命周期和持久状态。
 
 ## 决定
 
@@ -33,7 +33,7 @@ RuntimeSnapshot 把 stable 中未替换 owner 的不可变 catalog contribution 
 ## 理由
 
 - Service provider → inject consumer 与 candidate 注册 event → listener owner 是运行时已经拥有的依赖事实；按这两条实际边求闭包，不新增静态 `provides` 清单或第二套图。
-- 复制范围由依赖关系决定，不由插件名称、数据大小或 Akasha 特判决定。
+- 复制范围由依赖关系决定，不由插件名称、数据大小或 cable 特判决定。
 - `Root/Fiber/Effect` 继续拥有生命周期；overlay 只拥有一次不可变 snapshot 选择，不取得插件状态所有权。
 - `stable` 指向当前正式 owner，`latest` 指向已验证候选；双指针表达发布状态，不表示两套正式 owner 可以并存。
 - 无关 stateful 插件既不重挂载也不复制；只有 Service/Fiber 或共享 event 依赖闭包内的插件才在隔离区重建。

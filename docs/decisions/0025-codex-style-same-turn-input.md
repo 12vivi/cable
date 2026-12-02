@@ -16,7 +16,7 @@ Codex `2b5bdcf67547860f2e5c5a605009a70026796b2b` 的普通 user admission 会先
 
 普通输入不暴露 steer/follow-up 选择。core 在没有 active attempt 时创建；active 时 `turn/start` 明确返回 busy，唯一可用动作是精确中断。中断 terminal 后的下一条 U 沿 durable predecessor 创建新 attempt。最终回复候选必须先 seal input source，成功后才提交 completed interaction。
 
-Mobile 输入区在 active 时只显示 hard interrupt，草稿保留但不能发送；各 channel `/stop` 使用相同 hard interrupt。控制协议不再提供 `turn/steer`。Akasha 对 completed turn 聚合全部有序 U 和唯一 final A，不再用相邻角色推断新格式。
+Mobile 输入区在 active 时只显示 hard interrupt，草稿保留但不能发送；各 channel `/stop` 使用相同 hard interrupt。控制协议不再提供 `turn/steer`。cable 对 completed turn 聚合全部有序 U 和唯一 final A，不再用相邻角色推断新格式。
 
 ## 2026-08-06 勘误
 
@@ -26,7 +26,7 @@ Mobile 输入区在 active 时只显示 hard interrupt，草稿保留但不能�
 - hard interrupt 只终结当前 execution attempt，不终结 logical interaction。
 - 中止收束后发送的下一条 U 创建新 attempt，沿用同一 interaction identity，并重放此前全部 U 和已经闭合的工具调用/结果。
 - `U1 → stop → U2 → stop → U3 → A_final` 是一个 completed logical interaction、三个 execution attempts；只有 `A_final` 关闭 interaction。
-- SessionDB 最终只追加 `U1、U2、U3、A_final` 的 canonical transcript。Akasha 在线与离线都只从该 completed transcript 建立一个样本；attempt checkpoint 不进入学习。
+- SessionDB 最终只追加 `U1、U2、U3、A_final` 的 canonical transcript。cable 在线与离线都只从该 completed transcript 建立一个样本；attempt checkpoint 不进入学习。
 - Session compaction、Markdown consolidation 和 prompt history 都把这四条消息视为一个不可拆分逻辑历史单元；proactive assistant 单独占一个单元。
 - 当前 attempt 的闭合工具组可以进入临时 compaction；提交后的整个 interaction 不再拆分。摘要输入显式包含 U1/U2/U3，最近工具后缀保留原文，权威工具证据不因压缩被改写。
 
@@ -37,14 +37,14 @@ Mobile 输入区在 active 时只显示 hard interrupt，草稿保留但不能�
 ## 影响
 
 - 正面影响：连环中止后补充要求仍保留同一 interaction、完整工具事实和同一最终回答；Mobile 没有 send/stop 模式选择。
-- 兼容性：`turn/start` active 行为、移除 `turn/steer`、completed transcript、history budget 和 Akasha projection 发生 breaking 变化。
-- 数据和迁移：不改旧正文；新消息在 extra 中携带显式 turn 归属。Akasha builder 对旧数据保留 legacy pair。
+- 兼容性：`turn/start` active 行为、移除 `turn/steer`、completed transcript、history budget 和 cable projection 发生 breaking 变化。
+- 数据和迁移：不改旧正文；新消息在 extra 中携带显式 turn 归属。cable builder 对旧数据保留 legacy pair。
 - 失败与回滚：输入先写 turn checkpoint 再进入内存；代码可回滚，已追加 message 不删除。
 
 ## 验收
 
 - [x] 两次中止产生三个 attempt ID，但沿用同一 interaction ID，只有一个 terminal A。
-- [x] SessionDB 和 Akasha 都把全部 U 归入同一 completed turn。
+- [x] SessionDB 和 cable 都把全部 U 归入同一 completed turn。
 - [x] `/stop` 仍只产生 interrupted terminal，不注入 user input。
 - [x] Mobile active 时只显示中止；草稿不能把动作切换回发送。
 - [x] 同一 interaction 的前驱工具组可进入临时 compaction，摘要锚定全部 U。

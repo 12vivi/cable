@@ -23,7 +23,7 @@ Core 只拥有通用插件组合与 exact runtime snapshot lease，不拥有模�
 
 `models` 插件通过公开 Service 分面提供聊天执行、embedding、只读目录、设置事务和 driver 注册。
 普通 Provider 插件只注册 driver；OpenAI-compatible、Codex 和 OpenCode Go 不获得 Core 分支或内置
-权限。Turn、Akasha、设置 API 和其他消费者只注入自己需要的分面。
+权限。Turn、cable、设置 API 和其他消费者只注入自己需要的分面。
 
 模型 revision 继续用于 workspace SQLite 的 CAS、备份和恢复，不拥有 lease、retired generation、
 manager 或独立发布生命周期。一次执行期间仍冻结完整 provider、model、credential 与能力；下一次
@@ -47,7 +47,7 @@ token payload。同一 identity 的 refresh 不增加 revision；当前 executio
 
 - `agent.model_runtime`、`agent.provider` 和 `bootstrap.providers` 的模型领域实现迁入普通插件 artifact。
 - ReAct 仍由 Core 拥有 Turn admission、取消和 terminal，但通过 `CHAT_MODELS` 取得执行绑定。
-- Akasha 通过 `EMBEDDINGS` 获得绑定模型，不再读取 endpoint、key 或 wire format。
+- cable 通过 `EMBEDDINGS` 获得绑定模型，不再读取 endpoint、key 或 wire format。
 - 设置/control 的 catalog/settings API 通过 `MODEL_CATALOG` 和 `MODEL_SETTINGS` 工作，不按 Provider ID 分支；现有 Onboarding 前端固定入口和动态 Web contribution 属于后续 UI 规格。
 - Git 回滚只恢复代码和 artifact；不能冒充新的模型 revision、消息或外部调用已经回滚。
 
@@ -56,6 +56,6 @@ token payload。同一 identity 的 refresh 不增加 revision；当前 executio
 - [ ] Core 公共路径不包含 Provider 名称、endpoint、认证流程、能力表或模型专用 generation manager。
 - [ ] `models` 与三个首批 Provider 都能移出仓库，通过正式 install、冷启动、调用、卸载和重装 Gate。
 - [ ] 一个 Turn 只租 exact plugin snapshot，并在其中冻结一个 `ModelExecution`；切换 revision 不影响在途执行。
-- [ ] passive、job、compaction、vision、memory、Akasha、设置与模型目录消费者全部迁到公开 Service。
+- [ ] passive、job、compaction、vision、memory、cable、设置与模型目录消费者全部迁到公开 Service。
 - [ ] 现有模型库和 Session selection 不搬迁、不静默改写；消息正文继续只追加。
 - [ ] 缺失 driver、认证失败、限流、超时、协议错误和卸载均保留原始失败含义，不 silent fallback。

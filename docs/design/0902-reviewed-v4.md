@@ -29,8 +29,8 @@
 | 怎样安全执行一次具体工具调用？ | 普通 Tool execution 插件与工具插件 | 模型、Prompt、循环算法 |
 | 怎样把输出协议变成消息内容？ | content 插件及其解码器 | 工具调度、消息提交、发送 |
 | 下一步继续推理、执行工具还是返回？ | 默认 ReAct 插件 | 核心存储、来源业务 |
-| 怎样把一条消息送到某个目的地？ | 普通 Delivery 与渠道插件 | Agent 算法、Akasha |
-| 哪些消息组成一个学习单元？ | Turn 投影与 Akasha | 写入授权、执行调度 |
+| 怎样把一条消息送到某个目的地？ | 普通 Delivery 与渠道插件 | Agent 算法、cable |
+| 哪些消息组成一个学习单元？ | Turn 投影与 cable | 写入授权、执行调度 |
 
 不把序号分配、幂等检查、INSERT 各拆一个插件：它们共同保证一次消息提交。不把工具的权限检查、实际参数、外部执行和恢复拆给多个竞争 owner：它们共同保证一次调用的真实性。也不为普通 `while`、一次 `return` 或纯字段转换注册公共 Service。
 
@@ -83,7 +83,7 @@
 | reasoning 后暂存 user，最后批量追加 user/assistant | `_PersistUserMessageModule / _AppendMessagesModule`（历史删除：`agent/lifecycle/phases/after_reasoning.py`），257、413 行 |
 | 观察者先于出站的固定顺序 | `_FanoutTurnCommittedModule / _DispatchOutboundModule`（历史删除：`agent/lifecycle/phases/after_turn.py`），243、346 行 |
 | 连续 control ID 与 proactive 特殊分组 | [`logical_history_unit_ranges`](../../session/manager.py)，190 行 |
-| 按全部 user IDs 与 final assistant ID 建立 Akasha 样本 | `AkashaEngine._commit_source_event`（历史删除：`plugins/akasha/engine.py`），1211 行 |
+| 按全部 user IDs 与 final assistant ID 建立 cable 样本 | `AkashaEngine._commit_source_event`（历史删除：`plugins/akasha/engine.py`），1211 行 |
 | 插件发布借用父 Turn terminal 触发 | [`TurnPluginRollout.turn_terminal`](../../agent/plugins/turn_rollout.py)，205 行 |
 | 来源无关的一次性等待、Scheduler 业务状态 | [`PluginTimers`](../../agent/plugin_composition/timers.py)、[`Scheduler message plugin`](https://github.com/12vivi/cable-plugins/blob/main/plugins/scheduler/plugin.py) |
 
@@ -206,7 +206,7 @@ Turn 主体    = 候选段中的 Input / Output
 工具观察     = call_ref 指向该主体内调用，且在该段结束前提交的 ToolResult
 ```
 
-Control 不充当用户正文或 Akasha 学习正文。没有结束点的尾段保持 open；暂停和一次 provider 失败不把它拆成多个 Turn。正常完成前需结算全部待等调用，因此普通对话仍等价于按相邻最终回答分段。
+Control 不充当用户正文或 cable 学习正文。没有结束点的尾段保持 open；暂停和一次 provider 失败不把它拆成多个 Turn。正常完成前需结算全部待等调用，因此普通对话仍等价于按相邻最终回答分段。
 
 被放弃调用的结果仍显示在时间线上，但不进入新 Turn、默认学习样本或当前 context 尾段；诊断按已有 call_ref 找到其原调用。新路径由 Tools 追加唯一的 denied/interrupted，迟到返回不再追加第二个结果；历史版本已保存的晚到结果继续可读。例：`U1 → call1 → abandon(through=call1) → U2 → result1 → A2`，新段主体是 `{U2,A2}`，不能把 result1 当作 A2 的工具观察。这项关联是 call/result 已有的必要事实，不新增 TurnId。仅靠到达顺序无法同时处理这种交错；本设计不声称纯区间足以覆盖任意取消。
 
@@ -226,9 +226,9 @@ wake 的投影：{P}；全局时间线中的 P 仍只保存一次。
 
 Turn 投影只读日志，不产生 pending cause、不授权输出、不决定取消或工具执行。conversation 和 ReAct 可以读取同一条明确的 finish 事实，但不调用 TURN_VIEW 来获得执行权。
 
-UI 按 seq 显示实际时间线，group 只是标签。Akasha 使用固定版本的学习投影，引用 exact member IDs 和 final message ID。在线与离线使用同一规则、文本连接、向量聚合和 provenance。多个用户输入仍能形成一个样本；中止、quiet、failed、abandoned 是否进入哪类学习由 Akasha 明确配置，默认只有完整可学习对话进入普通问答样本。
+UI 按 seq 显示实际时间线，group 只是标签。cable 使用固定版本的学习投影，引用 exact member IDs 和 final message ID。在线与离线使用同一规则、文本连接、向量聚合和 provenance。多个用户输入仍能形成一个样本；中止、quiet、failed、abandoned 是否进入哪类学习由 cable 明确配置，默认只有完整可学习对话进入普通问答样本。
 
-Turn Projection 是独立普通插件，只提供无状态消费能力，不建表、不保存消息正文、cursor 或学习状态，也不拥有持久投影缓存。它对调用者给定的不可变日志前缀执行分段，返回消息引用与 open/complete/quiet/abandoned 状态。消费进度由各消费者保存。持久学习样本可用 `(policy_version, ending_message_id)` 定位；这是 Akasha 的样本身份，不进入 Message。更换投影版本不重写消息，也不自动清空已学习权重、embedding 或反馈。迁移这些派生但有历史意义的状态需要单独的对照与恢复协议。
+Turn Projection 是独立普通插件，只提供无状态消费能力，不建表、不保存消息正文、cursor 或学习状态，也不拥有持久投影缓存。它对调用者给定的不可变日志前缀执行分段，返回消息引用与 open/complete/quiet/abandoned 状态。消费进度由各消费者保存。持久学习样本可用 `(policy_version, ending_message_id)` 定位；这是 cable 的样本身份，不进入 Message。更换投影版本不重写消息，也不自动清空已学习权重、embedding 或反馈。迁移这些派生但有历史意义的状态需要单独的对照与恢复协议。
 
 Context 可选用同一 Turn 分组来保持完整历史单元，也可以使用适合模型协议的切点；它必须保留工具请求/结果配对，不能因为换了学习分段而生成非法模型请求。
 
@@ -244,7 +244,7 @@ Context 可选用同一 Turn 分组来保持完整历史单元，也可以使用
                   │ committed read/feed                   │
        ┌──────────┼───────────────────────┐               │
        ▼          ▼                       ▼               │
- conversation   Turn / Akasha          Delivery            │
+ conversation   Turn / cable          Delivery            │
  来源响应策略    学习与历史投影          route + receipt    │
        │                                  │               │
        ▼                                  ▼               │
@@ -383,7 +383,7 @@ provider 输出到中立模型响应的转换归 provider；引用/meme 等产�
 
 正文与附件只按 message_id 从 Session/Artifact 读取，不在 delivery 表复制。实际目的地、adapter generation、provider receipt 与发送状态属于发送 owner，无法从消息存在这一事实推导。
 
-发送成功不能被 Akasha 失败回滚；Akasha 慢也不阻塞发送。若某来源确实要求送达后推进 ACK，例如 Wake，它直接等待 Delivery receipt，再推进自己的业务状态。发送失败可重放同一消息的同一 effect；不重跑模型生成另一条回复。
+发送成功不能被 cable 失败回滚；cable 慢也不阻塞发送。若某来源确实要求送达后推进 ACK，例如 Wake，它直接等待 Delivery receipt，再推进自己的业务状态。发送失败可重放同一消息的同一 effect；不重跑模型生成另一条回复。
 
 Delivery 独占以下提交顺序：按生效策略选出 sink → durable prepared，固定 message_id、实际地址、adapter generation 与幂等 key → durable started → 外部发送 → delivered/rejected/unknown。prepared 与来源消费进度在本地事务或明确的 durable handoff 中提交；多 sink 的选择集合也一并固定。策略热更不能在旧消息重扫时生成另一组发送；追加新目的地必须是明确的新发送动作。
 
@@ -395,7 +395,7 @@ Task scope 是通用、短命的运行对象，可有一个跨重启失效的 ha
 
 预览流绑定该 scope 与预分配 message_id。重试时撤掉旧草稿；完整 Message 提交后，以 message_id 接替预览。reconnect 从 durable seq 重读，再获取当前活动 scope 快照，不恢复任意旧 token stream。
 
-每次模型调用与工具调用固定实际使用的 generation。默认程序可在一个活动 scope 内固定模型选择；新输入导致新 scope 时按模型插件规则重新绑定。Core 只保护 lease，不把“同一个 Akasha Turn 必须用同一 generation”写成规则。
+每次模型调用与工具调用固定实际使用的 generation。默认程序可在一个活动 scope 内固定模型选择；新输入导致新 scope 时按模型插件规则重新绑定。Core 只保护 lease，不把“同一个 cable Turn 必须用同一 generation”写成规则。
 
 插件安装、重启等操作保留已有 domain journal。发布的验证、切换和恢复由 operation owner 统一处理；等待真实使用旧 generation 的资源排空，不依赖学习 Turn 结束。模型/工具生命周期与热重载交叉部分在迁移中单独验收，不能把取消内存指针当作已回滚外部服务。
 
@@ -529,7 +529,7 @@ UI 的 scope handle 和来源 head 前置条件在控制提交时一起核对；
 | Session/history 装载 | Session reader + context | 消息即时可见，不从 Attempt 补正文 |
 | 人格、规则、任务、Skills、host hints | Prompt/context 的明确内容贡献 | 权限与顺序可解释，删无关插件不改变其他内容 |
 | Prompt warmup/cache | context 私有缓存 | 丢缓存只影响性能 |
-| Akasha recall 与反馈 ticket | Akasha 普通能力，context 取得结果 | 同输入重试不重复强化；ticket 不依赖 Attempt |
+| cable recall 与反馈 ticket | cable 普通能力，context 取得结果 | 同输入重试不重复强化；ticket 不依赖 Attempt |
 | history compaction、provider overflow | context + compaction；ReAct 有限重试 | 原文零减少、摘要先 durable 后使用 |
 | MEMORY/SELF 更新、旧 PENDING receipt | Markdown memory owner | 沿既有 before-image/receipt 恢复，无任意正文写权 |
 | 模型选择、generation 与 credentials | models/provider；conversation 保存会话选择 | 单调用 binding 不漂移；registry 切换不改 Session，显式会话选择与 Input 同事务提交 |
@@ -545,7 +545,7 @@ UI 的 scope handle 和来源 head 前置条件在控制提交时一起核对；
 | Citation、协议标记与 fallback IDs | content 的引用解码器 | 引用合法，现有来源提取行为有明确去向 |
 | Meme、媒体、文本清理 | content 解码器 + Artifact | 标记不泄漏、随机选择固定、不依赖 Citation 顺序 |
 | 输出持久化与 UI 完成 | writer；按 message_id 连接预览和完整消息 | ACK 丢失幂等，完成早于慢观察者 |
-| TurnCommitted、Akasha learning、索引 | committed feed + 版本化投影 | 在线/离线一致；观察者失败不回滚消息或发送 |
+| TurnCommitted、cable learning、索引 | committed feed + 版本化投影 | 在线/离线一致；观察者失败不回滚消息或发送 |
 | 出站 route、发送、provider ACK | Delivery + adapter | 多 sink、部分失败、unknown、重试同一 effect |
 | Wake ACK、cooldown、schedule 状态 | 各来源自己消费 delivery receipt | 送达与业务结算不互相改写 |
 | plugin install/revert 与 self restart | 各 domain journal + 资源 lease | 不再靠逻辑 Turn 判定安全；真实服务恢复证据 |
@@ -566,7 +566,7 @@ UI 的 scope handle 和来源 head 前置条件在控制提交时一起核对；
 | Model 调用/额度记录 | 实际请求前占额、调用与计费事实 | usage/失败/unknown 由实际回执推进；绑定固定 | 对账与保留由 Model/额度 owner 负责；重启不清零硬限额 |
 | Delivery receipt | 为具体 message/sink 创建 | prepared/started/terminal，保存实际 provider 回执 | 未解决效果不得自动减少；不由来源 ACK 清除 |
 | UI/搜索投影缓存（不含 Turn 插件） | 读取新的日志前缀计算 | 用版本/来源范围失效并重建 | 在不承担唯一历史事实时可重建；不影响 Message |
-| Akasha vectors/学习/反馈 | 已批准学习与反馈产生 | 沿既有学习 owner 的更新与来源失效协议 | 不把学习状态统称缓存；删除/重建先核对固定输入与保留义务 |
+| cable vectors/学习/反馈 | 已批准学习与反馈产生 | 沿既有学习 owner 的更新与来源失效协议 | 不把学习状态统称缓存；删除/重建先核对固定输入与保留义务 |
 | compaction/Markdown receipts | 新摘要、before-image、applied receipt | 摘要按来源失效，Markdown 沿现有 receipt 更新 | 无新自动减少授权；从已提交摘要、before-image 和备份恢复 |
 | consumer cursor | 消费器首次订阅 | 只在成功应用后推进；有副作用时与 receipt 协调 | 卸载不能顺带删除业务事实；重扫必须幂等 |
 | 来源 schedule/cursor/ACK/quota/journal | 各业务动作 | 各 owner 的既有状态机 | preserve/replace/retire 逐项批准，不能因 Core 删除 proactive 分支清库 |
@@ -602,7 +602,7 @@ UI 的 scope handle 和来源 head 前置条件在控制提交时一起核对；
 
 ### D. 消息投影接管学习与历史
 
-使用固定输入与明确预期分组验收默认 Turn 投影；历史数据副本用于迁移和重建演练，不接入实时 shadow。Akasha 与重建使用同一版本和 exact source IDs；UI 按 seq 同步。compaction 独立证明模型协议与保留切点。
+使用固定输入与明确预期分组验收默认 Turn 投影；历史数据副本用于迁移和重建演练，不接入实时 shadow。cable 与重建使用同一版本和 exact source IDs；UI 按 seq 同步。compaction 独立证明模型协议与保留切点。
 
 退出：更换学习投影不影响输入准入、模型调用次数、工具执行和输出可提交性。新路径只依赖 Message 身份、seq、source 与已提交 finish/control 事实。
 
@@ -610,7 +610,7 @@ UI 的 scope handle 和来源 head 前置条件在控制提交时一起核对；
 
 普通 conversation 插件消费日志并启动默认程序；渠道在接纳后 ACK，发送由 Delivery 独立消费。接管停止/继续、命令、流完成、容量、来源 head CAS 和资源收束。
 
-退出：外部插件能替换默认 conversation/Agent；关掉默认 reply/ReAct 后入站保存和历史同步仍可工作；关掉 Akasha 不影响回复送达。发送重试不调用模型。
+退出：外部插件能替换默认 conversation/Agent；关掉默认 reply/ReAct 后入站保存和历史同步仍可工作；关掉 cable 不影响回复送达。发送重试不调用模型。
 
 ### F. 收回旧运行身份与特权链
 
@@ -627,7 +627,7 @@ MessageLog → sources/conversation → reply/react
                          ├─ context → models → content
                          ├─ tools → ToolResult Message
                          └─ delivery → channel adapter
-Turn projection / Akasha 只读消费 MessageLog
+Turn projection / cable 只读消费 MessageLog
 ```
 
 清理时保留以下事实与边界：
@@ -655,7 +655,7 @@ Turn projection / Akasha 只读消费 MessageLog
 | 换成固定工具程序 | 组合与程序 | 不需要伪造模型请求、Turn 或 Attempt |
 | 更换 Tool Search | schema 选择 | 工具授权与执行恢复 |
 | 启用/关闭 Meme 或 Citation | 对应 Prompt/内容能力 | 无关解码器、循环、消息存储 |
-| 启用/关闭 Akasha | recall 和学习 | 输入接纳、输出提交、发送 |
+| 启用/关闭 cable | recall 和学习 | 输入接纳、输出提交、发送 |
 | 增加一个渠道或发送目的地 | adapter/route | 一条 Message 及其原始身份 |
 | Scheduler 调整 cron/misfire | Scheduler 状态 | Timer、模型、工具、Turn |
 
@@ -671,7 +671,7 @@ Turn projection / Akasha 只读消费 MessageLog
 8. context overflow 与摘要提交窗口：原始消息无减少；已使用摘要可恢复；不能默默降到空 Prompt。
 9. empty provider 输出、quiet、工具拒绝、provider failure、scope cancel 均可区分；不同 owner 不互相伪造成功。
 10. Citation/Meme 共存、单独卸载、 malformed 标记、媒体导入失败：真实内容和影响范围明确。
-11. Akasha observer 延迟或失败：Message 和 Delivery 不倒退；重放样本不重复学习。
+11. cable observer 延迟或失败：Message 和 Delivery 不倒退；重放样本不重复学习。
 12. 两个 sink 一成功一失败：分别记录，重试只操作失败 effect；Wake ACK 独立恢复。
 13. 旧 generation 有已提交 call 或未完成 delivery 时热更/停用：引用保留、权限不扩大、不切到新代码偷偷重试。
 14. plugin publication、self restart、shell/PTY cleanup 失败：报告真实资源状态，不由“Turn complete”伪装全部完成。
@@ -694,7 +694,7 @@ Turn projection / Akasha 只读消费 MessageLog
 | SES-007 与 decision 0025 的 attempt continuation / fresh-after-failure | 用来源 Input/Control 表达继续、暂停和放弃；默认失败后补充输入继续 open tail，放弃需明确动作 |
 | SES-003 整个 interaction 删除 | 当前路径保持；新 Message 管理协议独立批准后才能切换，不能从 Turn 投影推断删除权 |
 | decision 0034 持久 logical Turn / Attempt 双身份 | Turn 成为版本化投影，活动任务使用短命 scope |
-| MEM-010/011 统一 interaction 身份与分组切点 | Akasha 固定学习投影；其他读者按各自合同读取同一日志 |
+| MEM-010/011 统一 interaction 身份与分组切点 | cable 固定学习投影；其他读者按各自合同读取同一日志 |
 | decision 0039 Core 提供完整 scoped react | Core 提供独立存储/资源/安全能力，默认 ReAct 为可替换普通组合 |
 | decision 0026 发布由父 Turn terminal 触发 | 发布 operation 等待真实资源排空与验证事实 |
 | decision 0050 模型绑定时机 | 复用模型插件 owner，将绑定生命周期与学习 Turn 脱钩 |
@@ -712,7 +712,7 @@ Turn projection / Akasha 只读消费 MessageLog
 - [Pi 新 harness 的 Session/Branch/Lane 分离](https://github.com/earendil-works/pi/blob/main/packages/agent/docs/work-packages/06-session-branch-lane-separation.md)：采用数据与执行分开、短事务串行的思路；不移植其整套 Branch、Lane、Operation 模型。
 - 本地 DSH `packages/core/session/src`、`packages/core/agent-loop/src/agent.ts`、`packages/core/agent-loop/src/tool-calls.ts`、`packages/session/session-turn-outline/src/projection.ts`：采用普通能力组合与日志投影；其 loop 仍写 `turn/start/end`，本版不继承该分组前提。
 
-设计的最小结构是：Session 保存事实，来源插件启动工作，Context 准备请求，Model 推理一次，Tool 执行一次，Content 组装消息，ReAct 选择下一步，Delivery 发送，Turn/Akasha 读取。每项职责能独立解释、独立验证；不为省一个必要事实改变产品能力，也不为拆分而增加只转发的层。
+设计的最小结构是：Session 保存事实，来源插件启动工作，Context 准备请求，Model 推理一次，Tool 执行一次，Content 组装消息，ReAct 选择下一步，Delivery 发送，Turn/cable 读取。每项职责能独立解释、独立验证；不为省一个必要事实改变产品能力，也不为拆分而增加只转发的层。
 
 ## 14. 开工核查与删除记录
 
@@ -750,7 +750,7 @@ Turn projection / Akasha 只读消费 MessageLog
 |---|---|
 | 真实消费者与源码版本 | 17 个内置及受影响外部插件的 source→artifact→generation→合同清单；未归位动态入口不得删除 |
 | 受限事务与插件替换 | Message+owner state+binding reference 的原子提交、授权及 crash 合同；证明外部实现无私有权限也能接管 |
-| Message 与旧数据迁移 | 旧输入/工具轨迹去重映射、Akasha/compaction来源、撤销协议；原生一致备份、完整性核对与隔离恢复演练 |
+| Message 与旧数据迁移 | 旧输入/工具轨迹去重映射、cable/compaction来源、撤销协议；原生一致备份、完整性核对与隔离恢复演练 |
 | 客户端与一次性切换 | Web/Mobile/SDK 的 message_id/seq/活动 handle 合同；新链路单独验收，正式切换与成套恢复步骤明确 |
 
 ### 14.4 删除规则与账本
@@ -795,9 +795,9 @@ Content 普通插件拥有一次内容组装；协议插件拥有自己的语法
 
 两种直接调用足够：模型文本在 `async with content.bind()` 中调用 `view.decode(output, references)`；已经结构化的程序直接构造 text/artifact parts 和 metadata，并走同一附件导入与 Message 校验。普通回复、Wake、定时发送和 `message_push` 都能使用 Content；ReAct 没有专属入口。用户输入、工具结果和引用的代码不会因为经过存储或 Delivery 被再次解析。
 
-Citation 保留隐藏内部标记、清理其自有 inline 引用、显式引用列表与召回兜底。`metadata.citation` 区分证据：`declared` 表示模型明确声明，`retrieved` 表示实际召回候选。无显式引用时，候选可作为旧产品行为的兜底，但不能被持久记录成“模型确认用过”。召回 owner 返回结构化 reference，Citation 不扫描名字恰好叫 `recall_memory` 的任意 JSON。未知引用记录无法解析的状态；不得造出来源或静默映射成别的记忆。Akasha 决定不同证据怎样参与强化；既有已学习权重不因新标记自动重算。
+Citation 保留隐藏内部标记、清理其自有 inline 引用、显式引用列表与召回兜底。`metadata.citation` 区分证据：`declared` 表示模型明确声明，`retrieved` 表示实际召回候选。无显式引用时，候选可作为旧产品行为的兜底，但不能被持久记录成“模型确认用过”。召回 owner 返回结构化 reference，Citation 不扫描名字恰好叫 `recall_memory` 的任意 JSON。未知引用记录无法解析的状态；不得造出来源或静默映射成别的记忆。cable 决定不同证据怎样参与强化；既有已学习权重不因新标记自动重算。
 
-`metadata.citation.references` 中每个引用的最小内容为 `{ref, declared, retrieval_ref?, resolved_ref?}`：`ref` 保存模型声明或候选的原始引用；`declared` 明确它是否来自模型；`retrieval_ref` 指向本次实际召回记录；`resolved_ref` 指向已确认的领域对象及其不可变 revision。没有 `resolved_ref` 就是未解析，不另设一份可能矛盾的 resolved 状态。`declared=false` 必须有真实 `retrieval_ref`；声明与召回命中同一对象时一项同时保留两项事实，不复制两份引用。Content 只在本请求固定的 reference 快照上关联；Akasha 不从字段缺省或出现顺序猜测证据等级。
+`metadata.citation.references` 中每个引用的最小内容为 `{ref, declared, retrieval_ref?, resolved_ref?}`：`ref` 保存模型声明或候选的原始引用；`declared` 明确它是否来自模型；`retrieval_ref` 指向本次实际召回记录；`resolved_ref` 指向已确认的领域对象及其不可变 revision。没有 `resolved_ref` 就是未解析，不另设一份可能矛盾的 resolved 状态。`declared=false` 必须有真实 `retrieval_ref`；声明与召回命中同一对象时一项同时保留两项事实，不复制两份引用。Content 只在本请求固定的 reference 快照上关联；cable 不从字段缺省或出现顺序猜测证据等级。
 
 Meme 将类别及选择依据放入 `metadata.meme`，实际图片保留为通用 `artifact_ref`；卸载 Meme 不影响图片展示。Meme 保留启用类别、动态提示、每条回复最多一张图、文本清理、分类管理面板、Skill 和附件显示。解析只消费协议允许的位置，代码示例保持原文。类别合法但没有可用图片时返回明确的缺失结果，由调用程序选择文本回复并记录诊断；导入失败不谎称附件 ready。图片选定后必须先导入 Artifact，再提交消息；Delivery 重试读取同一 artifact，不能重新随机选图。Meme 不依赖 Citation，两者单独启用、卸载、交换注册顺序都成立。分类文件和图片仍由 Meme 领域 owner 管理，不迁成 Core 配置。
 
@@ -835,7 +835,7 @@ Observe 不依靠最终 Turn 事件夹带整份 context/tool/model 状态。Mode
 
 `turn_projection.project(messages, source)` 对一个明确、完整的日志前缀返回分段引用。返回值只有来源、边界、状态、Input/Output 成员 message IDs 和实际工具观察的 `(call_ref, result_message_id)` 引用；正文从 Message 读取。工具是否应当结算后才写 finish 由生产者保证，投影不复查执行授权或结算规则。插件没有数据库、后台 worker、订阅 cursor、学习队列或新的 Turn 身份。分段版本是算法合同，不是用户消息字段；它必须固定算法 artifact digest 和输入 schema，不能由可复用的显示版本号或 latest 指针代替。
 
-Akasha 声明依赖该服务；在线学习与离线重建调用同一函数。它自己保存 `(learning_binding, ending_message_id)` 的已应用事实、消费进度、向量和反馈，并以普通 learning binding 保留学习服务及其显式依赖的 projection artifact；离线重建按此身份解析。旧 artifact 缺失时明确停止对应重建，不能自动换成新版；更换规则要先比较样本并显式迁移学习状态。处理成功及其进度在 Akasha 自有事务内一致提交。其他需要逻辑 Turn 的消费者可复用同一服务，各自拥有进度；不要求只需要 seq 的读者使用 Turn。
+cable 声明依赖该服务；在线学习与离线重建调用同一函数。它自己保存 `(learning_binding, ending_message_id)` 的已应用事实、消费进度、向量和反馈，并以普通 learning binding 保留学习服务及其显式依赖的 projection artifact；离线重建按此身份解析。旧 artifact 缺失时明确停止对应重建，不能自动换成新版；更换规则要先比较样本并显式迁移学习状态。处理成功及其进度在 cable 自有事务内一致提交。其他需要逻辑 Turn 的消费者可复用同一服务，各自拥有进度；不要求只需要 seq 的读者使用 Turn。
 
 分页必须包含待处理的 open 前缀或由消费者保存足够的消息引用后重新读取；不能把每一页开头误当新 Turn。投影本身不保存这些引用。若删除管理使已读成员失效，由明确的管理结果通知消费者，不能让投影通过读到空内容猜测删除已成功。
 
@@ -858,7 +858,7 @@ Akasha 声明依赖该服务；在线学习与离线重建调用同一函数。�
 | 05 任务、事务与调用记录 | 通用 Task、受限 owner 事务；现有 Model 单次入口在 I/O 前后记录调用，冻结请求 | `owner_records` 与 `model_calls` 各附 yoyo；原子回滚、取消、费用 unknown 与重复迁移 |
 | 06 耐久绑定 | 归档完整代码与配置闭包；按引用打开 exact 短命 scope，不维护业务执行状态 | 所需绑定 schema/归档脚本同 PR；卸载当前 cache、重启与归档损坏验收 |
 | 07 单次工具与模型投影 | Tool 授权、receipt 与恢复；Model 的 Message 投影；固定 Python 环境、按目标打开 MCP 与借用 Workload | 复用 05 的 owner_records，无新 SQL；独立调用、crash point、环境丢失与资源排空 |
-| 08 回复与消费接入 | ReAct/conversation、Akasha/compaction/记忆读者及实时协议使用新日志；接管命令、暂停/恢复 | 本层引入的旧 turns 尾部、Akasha provenance/消费 ledger 与控制状态迁移同 PR；学习状态保全 |
+| 08 回复与消费接入 | ReAct/conversation、cable/compaction/记忆读者及实时协议使用新日志；接管命令、暂停/恢复 | 本层引入的旧 turns 尾部、cable provenance/消费 ledger 与控制状态迁移同 PR；学习状态保全 |
 | 09 Delivery 与来源 | 独立发送/重试；Scheduler/Subagent/Wake 组合公开能力；发布操作脱离父 Turn | Delivery/来源状态脚本随本 PR；已发送不重发、ACK 丢失与重启验收 |
 | 10 删除与累计验收 | 删除旧 Worker/Pipeline/Attempt 执行权与重复入口；同步长期规格、能力手册和删除账本 | 不 DROP 历史表或自动删除数据；剩余实际 schema 变化仍附本层脚本，不能补漏前层迁移 |
 
@@ -888,9 +888,9 @@ Yoyo 脚本只追加到 `migrations/yoyo/`，显式声明 `__depends__`，不修
 
 旧 turns 中不能通过确切 record/item/message 引用证明已转入 Message 的事实，追加为迁移者产生的 `Output(quiet, history.record)`，不新增 Core body。该 part 包含原行所有 nullable 字段的原始标量/JSON 文本、表与 record 引用、来源快照及 digest；不是可执行 Input，也不包含可被 Tool 发现的原生 call。quiet 仅表示迁移者不生成新的用户回复，不重述原执行成功或失败。原时间和状态保存在记录内，Message 的 recorded_at 是实际迁移追加时间。导入顺序固定 `(created_at, id)`，身份由旧 table/record 确定，映射与提交结果保证中断后重跑不会再分配一组 seq。不能按相同正文猜测两条输入是同一事实。
 
-`history.record` 使用独立、无默认 producer 的 `history` source，author 为迁移者。默认 conversation Context 和 Akasha 不把这类迁移记录当新聊天或学习输入；历史检查通过明确标注的只读视图展开。它与前段仍可用于上下文的旧聊天 Message 不同。历史内容 schema 必须在受限 writer append 前校验；普通输出 writer 没有 `history.*` 内容授权，迁移 grant 仅允许指定 source、body 和历史 schema。
+`history.record` 使用独立、无默认 producer 的 `history` source，author 为迁移者。默认 conversation Context 和 cable 不把这类迁移记录当新聊天或学习输入；历史检查通过明确标注的只读视图展开。它与前段仍可用于上下文的旧聊天 Message 不同。历史内容 schema 必须在受限 writer append 前校验；普通输出 writer 没有 `history.*` 内容授权，迁移 grant 仅允许指定 source、body 和历史 schema。
 
-Akasha 的旧样本、权重、向量、原 message IDs 与旧 provenance 原样保留。新投影消费 cursor 从切换边界开始，不能因迁入 quiet 记录或启用新分组而重学旧样本。旧样本的重建仍要求固定旧规则与来源；不得自动用新 Turn 插件替换。旧 turns 表作为只读恢复证据保留，不参与新工作准入、调度或工具恢复，也不自动 DROP。
+cable 的旧样本、权重、向量、原 message IDs 与旧 provenance 原样保留。新投影消费 cursor 从切换边界开始，不能因迁入 quiet 记录或启用新分组而重学旧样本。旧样本的重建仍要求固定旧规则与来源；不得自动用新 Turn 插件替换。旧 turns 表作为只读恢复证据保留，不参与新工作准入、调度或工具恢复，也不自动 DROP。
 
 迁移先验证已知表结构和引用，再做原生 SQLite 一致备份，固定来源 logical digest 与行数；未知同版本异构 schema、缺失关联或 digest 不符均停止且不修改权威数据。转换在单库事务中完成，保留已有 FK/附件绑定与 Session 的不复用序号；提交后复核全部旧消息正文、身份、seq、raw provenance、附件绑定以及 integrity/foreign_key_check。Yoyo ledger 在实际转换完成后落账；若转换已提交但 ledger 尚未写入，重跑先核对提交 receipt，不再次导入。数据库之外的文件发布另有耐久 receipt，不假称能靠 SQLite rollback 撤回。
 
@@ -914,13 +914,13 @@ Turn 成员、消费次数、引用、特征、权重与恢复差异报告
 ```
 
 - 每个数据库使用 native backup，传输后校验哈希、SQLite 完整性与外键；跨数据库独立快照不冒充全局同一时刻。原始副本只读保存，迁移、旧/新重放分别使用独立输出目录。真实正文与数据库不提交 Git 或 PR。
-- 固定相同历史、embedding、配置、时钟和算法版本。先比输入成员与来源，再比 Akasha 逻辑状态；文件字节相同不是唯一标准。旧实现也在隔离目录运行，不把重放写入正式 Akasha，重放不执行历史工具或发送消息。
+- 固定相同历史、embedding、配置、时钟和算法版本。先比输入成员与来源，再比 cable 逻辑状态；文件字节相同不是唯一标准。旧实现也在隔离目录运行，不把重放写入正式 cable，重放不执行历史工具或发送消息。
 - 旧实现跨主机对照已验证 OpenBLAS 线程数会改变浮点归约及后续特征选择。固定同一旧代码、embedding 和 16 线程后，两端 5571 个 Turn、5403 个 hub、24735 条关系及完整逻辑状态哈希一致（`9f0e647b9a249e5176d3a7ed2f27cdf04f7c7b073177003e56d2fe2dc110c197`）。新旧比较沿用固定线程数；18 线程旧重放的差异不计为新投影语义变化。此项仅证明旧基线可复现，新消费者仍须独立验收。
-- `u1 → interrupt → u2 → interrupt → u3 → a` 必须由同一来源投影成包含三个输入与一个最终回答的完整 Turn；暂停/失败不产生提前学习。Akasha 实际消费只提交一次，重复通知、分页、重启和重复重放不能重复强化。
+- `u1 → interrupt → u2 → interrupt → u3 → a` 必须由同一来源投影成包含三个输入与一个最终回答的完整 Turn；暂停/失败不产生提前学习。cable 实际消费只提交一次，重复通知、分页、重启和重复重放不能重复强化。
 - 在上述序列每个切点插入其他来源的 proactive、定时输入/输出及其工具结果；这些来源可以成为共同 Context，但不能切断 conversation 的学习单元或混入它的成员。单独验证各来源的完整 Turn。
 - 补充 abandon 与晚到工具结果、同一 Output 多工具乱序返回、新输入使旧模型输出 CAS 失败、终态前崩溃、学习成功但消费 ACK 丢失、插件 generation 切换、未知费用/工具/发送结果和精确暂停控制。
 - 迁移覆盖生产副本、干净空库、已知历史 schema、重复执行与中途进程退出。检查正文、ID、seq、附件、embedding、旧学习状态与迁移 receipt；未知 schema 或未决副作用明确阻止切换，不忽略或重新执行。
-- 端到端覆盖接纳 ACK、预览与持久消息同步、命令、ReAct、内容、附件、工具授权/恢复、Delivery、Wake ACK、Scheduler/Subagent、Akasha/compaction 与插件卸载/热更。组合测试使用真实存储和普通插件；受控 Model/Tool/渠道用于确定性故障注入，实际 provider 验收单独标明。
+- 端到端覆盖接纳 ACK、预览与持久消息同步、命令、ReAct、内容、附件、工具授权/恢复、Delivery、Wake ACK、Scheduler/Subagent、cable/compaction 与插件卸载/热更。组合测试使用真实存储和普通插件；受控 Model/Tool/渠道用于确定性故障注入，实际 provider 验收单独标明。
 - 每张 PR 提交前由 `gpt-5.6-terra`、`xhigh` 独立审查相邻 diff；最终再审累计行为。测试通过、独立审查、历史重放和生产验证分别报告，不互相替代。
 
 ### 18.0 第 10 层当前合同与 Gate 边界
@@ -984,7 +984,7 @@ Model 的网络调用仍只有 `_BoundChat.complete` 入口。`ModelRequest` 在
 
 第 06 层按内容 hash 保存独立于 installed cache 的不可变归档。binding 引用完整代码、运行要求、manifest 与可复建配置闭包；凭据只保存受保护引用，plugin-data 仍由原 owner 管理。需要历史业务状态的能力必须自行保存其不可变输入，Core 不快照整个运行 workspace。普通 binding 不再从该归档构建短命 exact scope，而是在调用者已选的 stable 或 candidate scope 中打开实际 service；进程重启只由 stable/latest pointer 与 reload journal 恢复。当前插件处理不了自己的旧数据时明确报错，不盲目复活旧 generation。
 
-本轮不增加 active claim、持久 refcount 或 terminal 表：Tool、Delivery、Akasha 已各自拥有调用、发送或消费事实，是否需要打开 binding 从这些事实计算。内存 lease 关闭后释放运行资源；归档文件不阻挡当前插件 drain 或卸载。归档是耐久恢复材料，没有自动 GC；当前 cache 的清理不拥有它。归档写成但 Message/receipt 提交失败时允许留下未引用文件和不可变 binding descriptor row，不自动减少恢复材料。未来若要回收归档，须单独制定显式减少协议，不能倒推当前需要另一套业务状态机。
+本轮不增加 active claim、持久 refcount 或 terminal 表：Tool、Delivery、cable 已各自拥有调用、发送或消费事实，是否需要打开 binding 从这些事实计算。内存 lease 关闭后释放运行资源；归档文件不阻挡当前插件 drain 或卸载。归档是耐久恢复材料，没有自动 GC；当前 cache 的清理不拥有它。归档写成但 Message/receipt 提交失败时允许留下未引用文件和不可变 binding descriptor row，不自动减少恢复材料。未来若要回收归档，须单独制定显式减少协议，不能倒推当前需要另一套业务状态机。
 
 
 第 06 层的实现边界：
@@ -1033,13 +1033,13 @@ MCP 的公开 open 要求调用 Context 是该声明的实际 owner；其他插�
 
 本层没有新的 SQL 或配置 schema，Tool receipt 复用第 05 层 owner_records，因此不增加空 yoyo。环境新增、保留及恢复材料见[状态地图](persistence-state-map.md)的第 07 层。没有上线过的第 06 层 component v1 明确拒绝，不增加临时格式兼容壳；整栈一起上线。旧安装 cache 缺少环境引用时，显式重装发布新的代码 artifact 与引用，旧 cache 不被原位改写；普通读取不会偷偷安装依赖。
 
-本层验证了实际归档、Python 环境、MCP 子进程、工具 receipt 和 provider 请求投影。ReAct、conversation、Akasha 及现有 Computer 工具注册仍待第 08 层接入，Delivery 与各来源待第 09 层切换；本节不代表完整被动链路已经运行在新组合上。
+本层验证了实际归档、Python 环境、MCP 子进程、工具 receipt 和 provider 请求投影。ReAct、conversation、cable 及现有 Computer 工具注册仍待第 08 层接入，Delivery 与各来源待第 09 层切换；本节不代表完整被动链路已经运行在新组合上。
 
 ### 17. 第 08 层的消费与恢复约束（实施中）
 
-Akasha 不再另建 Turn 内容表或 SQL 消费表。现有学习图本来按完整 SQLite 快照发布，`metadata.consumer_state_json` 随图保存版本、旧学习前缀身份、切换时各 Session head，以及已应用的 learning binding、结束消息、成员/观察引用和来源 digest。learning binding 同时固定学习代码、实际投影依赖、文本规则和 embedding 空间；不再并存一个可与它矛盾的投影版本字段或无可执行物的 policy 名称。数组位置就是旧前缀之后的图节点位置，不再复制 node ID 或一份跨 Session 序号。消费状态不保存消息正文；它属于 Akasha，Turn Projection 仍然只有无状态读取函数。
+cable 不再另建 Turn 内容表或 SQL 消费表。现有学习图本来按完整 SQLite 快照发布，`metadata.consumer_state_json` 随图保存版本、旧学习前缀身份、切换时各 Session head，以及已应用的 learning binding、结束消息、成员/观察引用和来源 digest。learning binding 同时固定学习代码、实际投影依赖、文本规则和 embedding 空间；不再并存一个可与它矛盾的投影版本字段或无可执行物的 policy 名称。数组位置就是旧前缀之后的图节点位置，不再复制 node ID 或一份跨 Session 序号。消费状态不保存消息正文；它属于 cable，Turn Projection 仍然只有无状态读取函数。
 
-旧前缀由固定旧索引及完整学习材料 digest 验证，恢复直接装载已学习图，不重复 `MemoryCycle.commit`。新后缀恢复必须打开原 learning binding，从结束消息对应的完整日志前缀重投影，逐项校验成员、观察和 digest，再使用固定消息 embedding 还原临时学习材料。缺失 artifact、来源、向量或版本不一致都停止恢复；不存在自动换新投影、自动重嵌入或自动重学。默认问答学习规则接纳有非空输入和最终回答的 complete 样本；quiet、没有输入的通知与 open/abandoned 仍可读取，但不成为普通问答节点。来源选择由 Akasha 配置，不在 Core 固定 proactive/passive 名称。
+旧前缀由固定旧索引及完整学习材料 digest 验证，恢复直接装载已学习图，不重复 `MemoryCycle.commit`。新后缀恢复必须打开原 learning binding，从结束消息对应的完整日志前缀重投影，逐项校验成员、观察和 digest，再使用固定消息 embedding 还原临时学习材料。缺失 artifact、来源、向量或版本不一致都停止恢复；不存在自动换新投影、自动重嵌入或自动重学。默认问答学习规则接纳有非空输入和最终回答的 complete 样本；quiet、没有输入的通知与 open/abandoned 仍可读取，但不成为普通问答节点。来源选择由 cable 配置，不在 Core 固定 proactive/passive 名称。
 
 图与消费进度在同一候选文件中完整校验，文件 fsync 后 replace，再 fsync 目录。发布发生错误时当前消费者停止服务；它不能仅回退内存来声称文件未提交。重新读取耐久快照后决定是否已经消费，重复结束消息不重复强化。旧 writer 不得覆盖已有消费状态的图。普通程序只使用消费者读取/提交接口，不获得任意数据库改写能力。
 
@@ -1058,7 +1058,7 @@ Akasha 不再另建 Turn 内容表或 SQL 消费表。现有学习图本来按�
 
 新图的 embedding 空间不另存第三份字段：旧图的模型身份来自固定旧索引，新后缀来自原 learning binding，维度来自真实向量。恢复在每个 binding 的材料还原前核对；在线在任何 embedding 调用或写入前核对。不同模型即使维度相同也不能混进一张图；不匹配必须走单独的显式重建合同。
 
-实际查询由 Akasha 的 `recall:*` OwnerStore 记录拥有，与 `cycle.recalls` 的学习读出证据分开。后者允许因图推进重算，不能冒称曾出现在 Prompt 中。新记录保存原学习绑定、图版本、context 前缀或实际 CallRef、筛选参数、按结果顺序排列的完整学习成员引用与分数；`presented_message_ids` 另保存预算内实际呈现的消息，Citation 只能从这份材料取得本地引用证据；没有 Message 来源的独立程序查询保存自己的 key 与 query 文本。查询完成并发布记录后才能返回 Materials.references；零命中也有查询事实。Citation 的 `retrieval_ref` 引用这份记录，continue 与 complete 都不依赖稍后的学习提交。记录表示实际查询，Citation 表示本地材料关联；目前 Model 仅记录 request digest，不能据此独立证明具体材料已发送给 provider。新查询记录使用已有 owner_records，因此没有空 yoyo；旧学习表与索引继续由本层 04 迁移保留。实际召回、Context 材料和归档 recall 工具已在候选入口接通；正式入口切换仍须完成本层其余功能与累计验收。
+实际查询由 cable 的 `recall:*` OwnerStore 记录拥有，与 `cycle.recalls` 的学习读出证据分开。后者允许因图推进重算，不能冒称曾出现在 Prompt 中。新记录保存原学习绑定、图版本、context 前缀或实际 CallRef、筛选参数、按结果顺序排列的完整学习成员引用与分数；`presented_message_ids` 另保存预算内实际呈现的消息，Citation 只能从这份材料取得本地引用证据；没有 Message 来源的独立程序查询保存自己的 key 与 query 文本。查询完成并发布记录后才能返回 Materials.references；零命中也有查询事实。Citation 的 `retrieval_ref` 引用这份记录，continue 与 complete 都不依赖稍后的学习提交。记录表示实际查询，Citation 表示本地材料关联；目前 Model 仅记录 request digest，不能据此独立证明具体材料已发送给 provider。新查询记录使用已有 owner_records，因此没有空 yoyo；旧学习表与索引继续由本层 04 迁移保留。实际召回、Context 材料和归档 recall 工具已在候选入口接通；正式入口切换仍须完成本层其余功能与累计验收。
 
 
 消息运行对象已将 Context 查询与学习接在同一个串行 owner 上。查询使用调用者固定的完整 Message 前缀，多输入共享学习阶段的文本与向量聚合；已有消息向量只读，缺口先补齐。图读取不推进学习；先按预算构造 Materials，再将命中成员与实际呈现成员一次保存，发布成功后才返回引用。零命中仍保存真实查询记录。关闭自身被取消时，也先排空查询线程并归还 writer，之后才传播取消。
@@ -1092,7 +1092,7 @@ Akasha 不再另建 Turn 内容表或 SQL 消费表。现有学习图本来按�
 旧 `session_compactions` 的首代可能只覆盖近期窗口，后续行保存增量；旧 v4 receipt 也没有新 `model_call_ids` 或成功 Output 的 `context.summary` 使用证据。因此不能自动将旧行发布为新摘要 head，或虚构模型调用与使用记录。旧 ledger、prepare 与 receipt 保持恢复证据，转换暂留代码 TODO。用户同时授权：后续未决语义保守保持原部分，写 TODO 与记录后继续独立工作；本次先完成仓库内重构及全部 draft PR 的审阅准备，外部插件源码迁移另行处理。
 
 
-历史记忆排除已核对到现行事实：0041 及 `20260826_01_migrate_turn_effects` 把旧排除转换为每条原消息的 `effects.post_commit=suppress`；Message 迁移将原始 extra 保存在 `history.provenance`。已退役的 Session 标记与 scheduler 前缀规则不得重新进入 runtime。当前默认来源选择与 Akasha 切换 head 防止常规历史重学，但 operator 允许其他来源、或旧 open 输入跨切换边界闭合时，仍须由学习规则核对整个样本；Markdown 也不能只删 suppress 行后学习同一旧工作单元的其余正文。Content 已提供严格的历史原文 decoder，验证已知 schema、原始 extra digest 与重复 JSON 字段，再复用现行 effects 语义；不恢复旧字段。Akasha 和 Markdown 均按完整成员排除，Akasha 在 embedding 之前拒绝；恢复已学习样本也核对同一资格。Markdown 空资料不调用模型或制造 applied receipt，后续有真实资料的子代仍能消费。新的 programmatic 来源准入是另一项待验收合同，历史 decoder 不能代替它。
+历史记忆排除已核对到现行事实：0041 及 `20260826_01_migrate_turn_effects` 把旧排除转换为每条原消息的 `effects.post_commit=suppress`；Message 迁移将原始 extra 保存在 `history.provenance`。已退役的 Session 标记与 scheduler 前缀规则不得重新进入 runtime。当前默认来源选择与 cable 切换 head 防止常规历史重学，但 operator 允许其他来源、或旧 open 输入跨切换边界闭合时，仍须由学习规则核对整个样本；Markdown 也不能只删 suppress 行后学习同一旧工作单元的其余正文。Content 已提供严格的历史原文 decoder，验证已知 schema、原始 extra digest 与重复 JSON 字段，再复用现行 effects 语义；不恢复旧字段。cable 和 Markdown 均按完整成员排除，cable 在 embedding 之前拒绝；恢复已学习样本也核对同一资格。Markdown 空资料不调用模型或制造 applied receipt，后续有真实资料的子代仍能消费。新的 programmatic 来源准入是另一项待验收合同，历史 decoder 不能代替它。
 
 
 近期范围收尾验证：8 组相关测试在历史 decoder 接入前为 70 项通过；独立复核后相同集合含新历史用例为 75 项通过，近期范围概念 Gate PASS。历史排除与 Markdown 迟到结果的专项集合 30 项通过，3 个目标模块类型检查无错误和警告。以上均是第 08 层的分项证据，整层命令接入、旧 turns 保全以及最终累计 Gate 仍须完成。
@@ -1103,7 +1103,7 @@ Akasha 不再另建 Turn 内容表或 SQL 消费表。现有学习图本来按�
 
 ### 08：命令与旧执行的迁移进度
 
-conversation 的 `/stop` 在同一 Task 准入回调中选择当前 handle、提交 pause 并撤权；返回前等待原工作排空。重复停止不把后来接纳的新 Input 再次暂停。命令匹配发生在默认回复打开模型、材料与工具之前。不可变 command intent 只保存原 Input 与 handler binding，结果正文只在稳定身份的 Output 中存在；`CommandInvocation.message_id` 供领域 receipt 固定调用身份。只读 handler 可声明 `read_only`；带副作用的恢复只能使用原归档 handler 的 `recover` 查询领域回执，缺回执时明确失败，不能重跑。暂停和失败保留恢复意图，abandon 阻止后续调用；原 intent 与领域证据不删除。多条待恢复命令按 Input.seq 结算，旧结果不能关闭较新的输入。空成功回复以 quiet 提交。候选 Akasha 保留 `/akasha_reindex` 名称并明确报告暂不可用；固定旧规则的重建转换仍为 TODO，不自动重学。
+conversation 的 `/stop` 在同一 Task 准入回调中选择当前 handle、提交 pause 并撤权；返回前等待原工作排空。重复停止不把后来接纳的新 Input 再次暂停。命令匹配发生在默认回复打开模型、材料与工具之前。不可变 command intent 只保存原 Input 与 handler binding，结果正文只在稳定身份的 Output 中存在；`CommandInvocation.message_id` 供领域 receipt 固定调用身份。只读 handler 可声明 `read_only`；带副作用的恢复只能使用原归档 handler 的 `recover` 查询领域回执，缺回执时明确失败，不能重跑。暂停和失败保留恢复意图，abandon 阻止后续调用；原 intent 与领域证据不删除。多条待恢复命令按 Input.seq 结算，旧结果不能关闭较新的输入。空成功回复以 quiet 提交。候选 cable 保留 `/akasha_reindex` 名称并明确报告暂不可用；固定旧规则的重建转换仍为 TODO，不自动重学。
 
 `20260906_01_turn_messages` 只在隔离副本验收。迁移保存旧 turns 每行全部 nullable 标量及原始 JSON 文本为 `history.record`，由独立 history source 发布 quiet；默认模型内容投影不读这种审计记录。旧 messages、turns、向量与附件对象不改写或删除，原附件关系只允许增加新 Input 的引用。新增 `history.turn_input` 保留已核对的旧 item 身份与 metadata，历史 effects 排除仍由 Content owner 解读。
 
@@ -1248,7 +1248,7 @@ Shell 默认归属固定的 `(session_id, source)`，显式配置的作业 key �
           原切换 owner 提交或确认回退
 ```
 
-现有验证覆盖真实回复链与模型投影、工具结算、数据隔离、取消、同时关闭及真实 MCP 清理失败后的重试。外部模型 Driver 使用边界 fixture；不能据此声明真实 provider 或 Docker Workload 已验收。验证证据目录保留，不自动恢复或删除。Akasha 与 Markdown 已纳入此显式程序 profile。Akasha 未启动时复用只读学习图快照和同一查询算法，实际输入向量与查询出处仍由副本的 Message owner 记录；正式运行继续串行持有唯一学习 writer。Markdown 只读已发布档案及既有锁，不创建 Store 或重放 receipt。完整初始态使用原插件定义的空图/默认档案；旧索引缺图、残缺档案和损坏状态仍明确失败。
+现有验证覆盖真实回复链与模型投影、工具结算、数据隔离、取消、同时关闭及真实 MCP 清理失败后的重试。外部模型 Driver 使用边界 fixture；不能据此声明真实 provider 或 Docker Workload 已验收。验证证据目录保留，不自动恢复或删除。cable 与 Markdown 已纳入此显式程序 profile。cable 未启动时复用只读学习图快照和同一查询算法，实际输入向量与查询出处仍由副本的 Message owner 记录；正式运行继续串行持有唯一学习 writer。Markdown 只读已发布档案及既有锁，不创建 Store 或重放 receipt。完整初始态使用原插件定义的空图/默认档案；旧索引缺图、残缺档案和损坏状态仍明确失败。
 
 `start_update_publication` 在无来源租约的宿主任务中调用原 `switch_ready`。调用者先返回并归还旧 generation；发布不等待父 Turn terminal。验证未退出或清理失败时明确拒绝启动发布。提交前取消可由同一存活进程明确重试；提交后收到取消以耐久提交状态为准。已确认恢复旧运行的发布失败沿现有 discard owner 结束为 `rolled_back/aborted`，下一次新请求不被遗留的未完成记录阻挡。
 
@@ -1356,7 +1356,7 @@ Web 历史接口显式返回 version 2、through_seq、before_seq 与 has_more�
 
 本段 Web 回归 60 项通过，TypeScript 检查通过，目标 ESLint 0 errors、1 项既有 ComposerAttachments effect warning，生产构建通过。真实 Chromium 夹具验证六条混合记录、固定页上界、含空会话的目录续页、归档键盘展开和原值、工具引用定位、回复作者、390px 无横向溢出；新增时间线区域 axe 为零问题。真实加载测试插件验证三个槽的持久身份，并验证旧瞬时 thinking/tool.started 不进入 Message v2 插件槽。屏幕阅读器与原生 Android 互操作未验证。
 
-独立 Terra/xhigh 复验边界与 Akasha UI 10 项通过，概念 Gate 的槽结构冲突已通过上述隔离清零。恢复点为 `/tmp/message-timeline-backup-20260906`：原前端 src 完整压缩包、本节之前的设计文档与新增文件清单。构建与浏览器证据均在 `/tmp/message-timeline-*`，未改生成 bundle、正式 workspace 或外部源码。
+独立 Terra/xhigh 复验边界与 cable UI 10 项通过，概念 Gate 的槽结构冲突已通过上述隔离清零。恢复点为 `/tmp/message-timeline-backup-20260906`：原前端 src 完整压缩包、本节之前的设计文档与新增文件清单。构建与浏览器证据均在 `/tmp/message-timeline-*`，未改生成 bundle、正式 workspace 或外部源码。
 
 ### Mobile 完整 Message 同步（第 10 层部分接线）
 
@@ -1591,14 +1591,14 @@ Subagent 通过普通 spawn 工具保存独立内部 Input、固定程序与 pro
 
 `delivery.read.v1` 只读已送达 Message 与首次本地确认时间。Delivery 在真实发送回执或原效果查询确认 delivered 时，与回执同事务提交时间索引；这不是 provider 内部发送时间。多渠道发送按 Message 去重，缺少时间的旧回执保持未知，不从 Message 接纳时间推算。查询按时间索引有界分页，过滤来源后再计数，所有页面和正文共用同一 SQLite 读快照；不授予发送、provider 查询、领域 ACK 或任意 SQL。受保护数据的增改减与恢复见[状态地图](persistence-state-map.md)。
 
-`akasha.semantic-interest.v1` 复用 Akasha 的已完成、允许学习的对话投影和固定消息向量，沿用最近 256 个有效问答、输入 0.9 加回复 0.1、最大余弦四次方且上限 0.999 的评分。多输入使用现行 Akasha 的均值归一化规则；内部、未完成和截止时间之后的对话不进入证据。只嵌入本轮非空候选，缺历史向量不补算，损坏向量或 provider 错误明确失败。此查询不写学习图，也不另建一份历史模型。
+`akasha.semantic-interest.v1` 复用 cable 的已完成、允许学习的对话投影和固定消息向量，沿用最近 256 个有效问答、输入 0.9 加回复 0.1、最大余弦四次方且上限 0.999 的评分。多输入使用现行 cable 的均值归一化规则；内部、未完成和截止时间之后的对话不进入证据。只嵌入本轮非空候选，缺历史向量不补算，损坏向量或 provider 错误明确失败。此查询不写学习图，也不另建一份历史模型。
 
 普通 Tools 可登记只供固定程序选择的非公开工具；默认工具菜单不展示这些工具，实际调用授权仍由工具核对真实 CallSource 与输入。ReAct 可在已配置终态工具的所有同轮调用真实结算后追加 quiet Output，失败、拒绝和未知结果不伪装成功；恢复已有 ToolResult 时不重复模型或工具。Wake 自己决定初筛、调查与告警的业务语义，Core 不认识这些来源或工具名。当前这些依赖已完成相关行为验证；Wake Source 的候选接线见下节，正式入口尚未切换。
 
 
 ### Wake Source 候选接线与恢复证据
 
-`plugins/wake/plugin.py` 已组合普通 Message、Task、ReAct、Tools、Delivery、Akasha 查询与 EventMail/Drift；0071 入口层已统一为根目录 `plugin.py`，manifest 不再选择入口。每次接纳使用独立内部 Session；根 Input 固定职责快照、原程序/工具/发送者 binding、目标模型偏好、时区、主动规则与历史。阶段 Input 的普通文本拥有实际任务正文，`wake.phase` 仅保存阶段身份，`model.selection` 保存本阶段使用的原偏好。初筛与 Drift 的记忆查询从真实 Input 正文取线索；调查和告警不加载 Akasha/Markdown 记忆材料。
+`plugins/wake/plugin.py` 已组合普通 Message、Task、ReAct、Tools、Delivery、cable 查询与 EventMail/Drift；0071 入口层已统一为根目录 `plugin.py`，manifest 不再选择入口。每次接纳使用独立内部 Session；根 Input 固定职责快照、原程序/工具/发送者 binding、目标模型偏好、时区、主动规则与历史。阶段 Input 的普通文本拥有实际任务正文，`wake.phase` 仅保存阶段身份，`model.selection` 保存本阶段使用的原偏好。初筛与 Drift 的记忆查询从真实 Input 正文取线索；调查和告警不加载 cable/Markdown 记忆材料。
 
 ```text
 ┌ Timer / EventMail 变化 ┐
@@ -1730,7 +1730,7 @@ Timer 到期先记录 attempt，再读邮件水位。到期检查和五分钟池
 
 程序入口为 `programmatic/session/admit` 与 `programmatic/message/send|pause|resume|result`，schema 由来源声明。普通 Message 读取与订阅共用控制端已有窄读口。Session 正常只增加；准入属性创建后不改写、无自动减少。Input/Control 与模型原始输出正常只追加，投影不保存完成状态。SQLite 原生备份同时保留全部正文和属性；当前没有访问正式运行数据。
 
-学习消费者默认来源加入 programmatic，仍同时核对 Session 的 immutable learning 资格。真实 Akasha 默认只嵌入 eligible 程序材料；真实 Markdown eligible 发布草稿和 applied receipt，excluded 不调用模型。两类原输入都保留。三项学习边界验证通过。
+学习消费者默认来源加入 programmatic，仍同时核对 Session 的 immutable learning 资格。真实 cable 默认只嵌入 eligible 程序材料；真实 Markdown eligible 发布草稿和 applied receipt，excluded 不调用模型。两类原输入都保留。三项学习边界验证通过。
 
 程序 API、真实 socket CLI、默认模型/工具/最终回答和日志重开共四项通过；来源注册、Core/App 及默认回复相关 22 项通过。SDK 与控制 transport 联合 13 项通过，包含多线程双消费者拒绝、慢队列隔离、regular-file/替换 inode 保护、满连接 slot 时 stop 排空。类型检查当前 0 errors、45 warnings，warning 包含旧 main 与 SDK 的 unused-result/边界类型。
 
@@ -1832,11 +1832,11 @@ Delivery 恢复 unknown 且 query 无新证据时保留原 receipt，防止丢�
 
 | 问题 | 备选 | 选择与理由 |
 | --- | --- | --- |
-| 默认插件入口 | 测试改写 manifest；真实默认配置切换 | Akasha、Compaction、Markdown memory、Scheduler、Wake 的实际 manifest 选择 Message 入口，首次初始化与完整 App 都读取这些文件 |
+| 默认插件入口 | 测试改写 manifest；真实默认配置切换 | cable、Compaction、Markdown memory、Scheduler、Wake 的实际 manifest 选择 Message 入口，首次初始化与完整 App 都读取这些文件 |
 | readiness | 后台获得一次调度机会；等待生命周期完成 | `PluginManager.load_all()` 等待各 Fiber 完成 `RUNTIME_STARTED` 与 required health；App 再监督宿主任务并发布 ready，冷启动与局部换代共用 Fiber 生命周期 |
 | 默认 Context 授权 | 内核硬编码可信材料；初始化普通插件配置 | `init` 与 yoyo 只在配置不存在时写默认 Prompt/Markdown memory/Compaction 授权。操作者已有配置不覆盖，Core 不认识材料名称 |
 | 原生收件和发送 | 隐式复制 token；启用后检查实际注册 | 收件与 Sender 各自配置，ChannelHost 声明要求同名 Sender 的渠道；App 在 `start_all` 前核对实际注册名，缺失立即失败且尚未收件 |
-| embedding 尚未配置 | 整体启动失败；可见的可选服务不可用 | Akasha 使用 optional health，材料明确返回 `akasha.status available=false`；模型设置页仍可打开，工具不可用是明确错误，不伪造召回结果 |
+| embedding 尚未配置 | 整体启动失败；可见的可选服务不可用 | cable 使用 optional health，材料明确返回 `akasha.status available=false`；模型设置页仍可打开，工具不可用是明确错误，不伪造召回结果 |
 | 后续模型保存 | 新增模型变化事件并重建 Root；实际使用时检查 | 不新增通知 API。下一条消息或材料请求在同一 Root 尝试启用唯一学习 writer；不宣称点击保存即已恢复所有 health |
 | 空间切换 | 自动混用、重建；停止记忆并要求重建 | 冻结已经启用的空间。identity/dimensions 不符时停用，原图保留；切回原空间可继续。已发布图内部自相矛盾是数据损坏，仍 fail-loud |
 | 工作台 | 继续打开旧 SessionStore；读取现有 MessageCatalog | 工作台只通过请求的确切 Root 取得窄读口，异步路由不新开数据库。目录与原始 Message 采用真实 cursor 分页；删除、编辑、旧 compaction API 和相应控件撤下，不机械迁移旧 interaction 管理协议 |
@@ -1861,7 +1861,7 @@ Delivery 恢复 unknown 且 query 无新证据时保留原 receipt，防止丢�
         ▼
 ┌───────────────────────────────┐
 │ Message → 回复插件 → Output   │
-│ Akasha 有模型时独立消费        │
+│ cable 有模型时独立消费        │
 └───────────────────────────────┘
 ```
 
@@ -1871,7 +1871,7 @@ Delivery 恢复 unknown 且 query 无新证据时保留原 receipt，防止丢�
 
 扩大真实验证已通过 22 项：首次默认 Root、真实模型保存后同 Root 学习、未配置 embedding 仍可默认聊天、原生 receiver 启动前 Sender 检查、SDK socket 完整回复、带真实 Web generation 身份的工作台目录/消息页，以及只读请求和已撤下管理请求后的原 SQL dump 保全。原生已注册 Sender 的正向启动、缺失 Sender 的早拒绝和真实 socket 完整回复另有 3 项通过。
 
-归档模型问题已经修复。公开 Models capability API 拥有 `SavedEmbedding` 的严格解码与打开函数；Akasha 不导入兄弟 models 插件的私有 helper。早期测试曾删除临时 models/driver 源码后让旧 Tool 打开归档并执行；该结果属于被 0069 取代的历史 binding 合同，不是当前普通 Tool 的恢复承诺。当前仍在零次 embedding POST 前拒绝同 model_id 的 endpoint 变化，并由原 credential owner 在同 auth identity 下刷新 token；所有操作前后的学习图 hash 相同。
+归档模型问题已经修复。公开 Models capability API 拥有 `SavedEmbedding` 的严格解码与打开函数；cable 不导入兄弟 models 插件的私有 helper。早期测试曾删除临时 models/driver 源码后让旧 Tool 打开归档并执行；该结果属于被 0069 取代的历史 binding 合同，不是当前普通 Tool 的恢复承诺。当前仍在零次 embedding POST 前拒绝同 model_id 的 endpoint 变化，并由原 credential owner 在同 auth identity 下刷新 token；所有操作前后的学习图 hash 相同。
 
 新工作台 TypeScript 检查与最终插件构建通过，UI 使用现有主题 token；公开 API 调整后的目标 Python 检查为 0 errors、53 warnings。真实 App 浏览器验收覆盖 53 个会话的 cursor 翻页、55 条消息的固定上界前翻、原始 JSON、刷新、前缀与可见性筛选；390px 视口没有横向溢出，page errors 为零。测试入口使用一次性 workspace，结束后 App/Web 服务均正常关闭。
 
@@ -1880,7 +1880,7 @@ Delivery 恢复 unknown 且 query 无新证据时保留原 receipt，防止丢�
 
 ### 第 09 层候选交接与第 10 层清理入口（2026-09-07）
 
-默认 App、独立发送、Scheduler/Subagent/Wake、Control v2/SDK、程序来源、Prompt/Skills、Web/Mobile Message 接线与工作台已进入同一候选。正式 workspace、Android 原生配套和外部插件源码迁移未执行；Message 删除、历史摘要账转换、旧不可确认发送/工具效果恢复与 Akasha 重建仍按前述 TODO 保守保留。
+默认 App、独立发送、Scheduler/Subagent/Wake、Control v2/SDK、程序来源、Prompt/Skills、Web/Mobile Message 接线与工作台已进入同一候选。正式 workspace、Android 原生配套和外部插件源码迁移未执行；Message 删除、历史摘要账转换、旧不可确认发送/工具效果恢复与 cable 重建仍按前述 TODO 保守保留。
 
 新增功能回归首轮为 318 passed、25 failed；失败均为 Wake fixture 未安装新增的真实 `sources` 依赖。补齐该依赖后原 25 项全部通过，未改断言或生产逻辑。最新 App/模型/召回/初始化联合 23 项通过。Web Node 回归 72 项、生产 Python 全量类型检查、TypeScript 和最终插件构建通过；完整测试目录收集 1826 项。测试代码类型检查仍有 332 个错误，完整 Python 行为回归、公开语义场景与最终 Gate 尚未通过，不能以分项结果代替交付验收。
 
@@ -1925,9 +1925,9 @@ Mobile WebUI 停止生成必须调用 `sendSessionCommand(session_id, "/stop")`�
 └────────────────────────────────────────────┘
 ```
 
-外部模型是本地受控 HTTP fixture，不调用付费模型；它按收到的真实工具结果推进并保存协议请求。断言独立观察文件完整正文、SDK 消息序号和 CallRef、实际 sink、原始 SQL dump，不使用 fixture 自己计算的成功标记。完整 App 使用默认内置插件清单，但没有配置 embedding，也没有 WorkloadController；该场景不证明 Akasha 学习或 Computer 可用，更不覆盖外部插件和正式 workspace。
+外部模型是本地受控 HTTP fixture，不调用付费模型；它按收到的真实工具结果推进并保存协议请求。断言独立观察文件完整正文、SDK 消息序号和 CallRef、实际 sink、原始 SQL dump，不使用 fixture 自己计算的成功标记。完整 App 使用默认内置插件清单，但没有配置 embedding，也没有 WorkloadController；该场景不证明 cable 学习或 Computer 可用，更不覆盖外部插件和正式 workspace。
 
-两个完整 App 场景通过。新增 Dashboard 场景复现两类问题、共 7 个失败参数：Wake 数据库路径含 `#`/`?` 时 URI 被截断，可能生成错误主库、返回 500，或在截断位置已有有效数据库时静默读错记录；Akasha 小页和空筛选均读取全部 24 条引用正文，实际只需 2 条或 0 条。正常路径、分页结果与完整详情的正向对照通过。
+两个完整 App 场景通过。新增 Dashboard 场景复现两类问题、共 7 个失败参数：Wake 数据库路径含 `#`/`?` 时 URI 被截断，可能生成错误主库、返回 500，或在截断位置已有有效数据库时静默读错记录；cable 小页和空筛选均读取全部 24 条引用正文，实际只需 2 条或 0 条。正常路径、分页结果与完整详情的正向对照通过。
 
 另外在一次性源码副本中做破坏实验：把文件写入正文改成 `BROKEN_WRITE`，完整 App 测试在磁盘原文断言失败；删除重启 `wait_output()`，真实 writer drain 测试在“最终输出仍被阻塞，重启不得提交”断言失败。生产 worktree 未应用这些破坏。原有全测试基线合计 1654 passed、6 skipped；首次归档副本中 3 项 Gate 自检依赖 `.git` 失败，回到真实 worktree 运行这 3 项均通过。
 
@@ -1935,7 +1935,7 @@ Mobile WebUI 停止生成必须调用 `sendSessionCommand(session_id, "/stop")`�
 
 ### 第 10 层系统 fixture 与日常验收（2026-09-07）
 
-后续实现补齐真实 App 链路，并修复上一节发现的两个 Dashboard 问题。Wake 用正确编码的只读文件 URI 打开原库；Akasha 先筛 session、再分页展开正文，带搜索词时仍按原显示正文搜索。
+后续实现补齐真实 App 链路，并修复上一节发现的两个 Dashboard 问题。Wake 用正确编码的只读文件 URI 打开原库；cable 先筛 session、再分页展开正文，带搜索词时仍按原显示正文搜索。
 
 日常内置功能回归使用统一入口：
 
@@ -1985,7 +1985,7 @@ Mobile WebUI 停止生成必须调用 `sendSessionCommand(session_id, "/stop")`�
 状态：维护者已授权实现。此节取代上文将 Skills 留在 JSON 检索材料中的选择。
 
 目标：低频材料保留稳定前缀，频繁变化的资料只进入本次请求；后台结果不能伪装成用户输入或成为长期用户事实的唯一证据。
-`change_type=feature`，`semantic_delta=breaking`；能力 owner 为普通 Context、Prompt、Skills、Akasha、Reply 和 Markdown 插件；消费者为材料贡献者及模型请求。`runtime_patch=none`，Core 不增加来源分支，客户端不能拥有模型请求或长期记忆规则。
+`change_type=feature`，`semantic_delta=breaking`；能力 owner 为普通 Context、Prompt、Skills、cable、Reply 和 Markdown 插件；消费者为材料贡献者及模型请求。`runtime_patch=none`，Core 不增加来源分支，客户端不能拥有模型请求或长期记忆规则。
 
 ```text
 ┌ system：VEDA / SELF / MEMORY / Skills / 渠道规则 ┐
@@ -1995,7 +1995,7 @@ Mobile WebUI 停止生成必须调用 `sendSessionCommand(session_id, "/stop")`�
 └──────────────────────┬────────────────────────┘
                        ▼
 ┌ 一个 user-role system-reminder                 ┐
-│ 时间(100) → Akasha(300) → 本次后台结果(500)      │
+│ 时间(100) → cable(300) → 本次后台结果(500)      │
 └───────────────────────────────────────────────┘
 ```
 
@@ -2005,11 +2005,11 @@ Mobile WebUI 停止生成必须调用 `sendSessionCommand(session_id, "/stop")`�
 - 后台结果由原 Reply 程序读取，Conversation 负责空闲准入与新用户输入优先，子任务仍保存独立内部 Session。父回复使用原 job 来源，默认学习不消费它；本次提醒本身不落库。没有新队列、空用户输入或第二条原调用 ToolResult。
 - Compaction 给原消息保留 author/source；Markdown 的 version 2 草稿逐条附带 evidence，用户事实只接受实际用户 Input 为必要来源。助手操作上下文、自身人格允许其他实际消息；不能以这些章节代存用户资料。旧 version 1 草稿按原恢复合同处理，不批量重算。
 
-受保护状态：已有 Message 正文、摘要和 Akasha 出处、Markdown 条目、技能归档、原工具/发送绑定及回执。正常只增加请求所需的新技能归档和后续 version 2 草稿；Markdown 文件仍由原 before-image receipt 原位发布，不新增删除协议。提醒不参与持久化，压缩不改变其来源资格。
+受保护状态：已有 Message 正文、摘要和 cable 出处、Markdown 条目、技能归档、原工具/发送绑定及回执。正常只增加请求所需的新技能归档和后续 version 2 草稿；Markdown 文件仍由原 before-image receipt 原位发布，不新增删除协议。提醒不参与持久化，压缩不改变其来源资格。
 
 配置：新 workspace 默认授予 `skills=skills` Prompt 权。yoyo 只升级与旧内置默认配置原始字节完全相同的文件，先保存 `config.before-skill-prompt-grant.toml`；自定义授权原样保留，操作者需显式加入 Skills 授权或移除该贡献插件。旧迁移文件不改写。正式 workspace、外部插件 cache、部署和发送均不在本次执行范围。
 
-验证：真实材料组合、请求包裹/排序/冲突/超限、后台空闲汇报与抢占、实际 Akasha 出处、摘要后 Markdown 来源过滤和恢复；相关类型检查、change-impact Gate、独立 Terra xhigh 概念评审。恢复点为基线 `05a6521c` 与 `/tmp/context-reminder-memory-boundaries-backup-20260907/base-05a6521c.tar`，代码可回退本 PR；配置恢复使用迁移前备份，不回退或删除已保存消息。
+验证：真实材料组合、请求包裹/排序/冲突/超限、后台空闲汇报与抢占、实际 cable 出处、摘要后 Markdown 来源过滤和恢复；相关类型检查、change-impact Gate、独立 Terra xhigh 概念评审。恢复点为基线 `05a6521c` 与 `/tmp/context-reminder-memory-boundaries-backup-20260907/base-05a6521c.tar`，代码可回退本 PR；配置恢复使用迁移前备份，不回退或删除已保存消息。
 
 ### 工具显示名的诊断读取
 
@@ -2069,7 +2069,7 @@ hua-home 正式源为 `6429c806`，未停止或切换服务。SQLite 原生备�
 | 附件与向量 | 8 条附件、6 条关系、11,272 条向量原值保持；关系的 direction 列已按批准合同由原 role 可恢复地移除 |
 | 摘要 | 5 条旧 session_compactions 原行保留；两个有效 head 分别是 v0 generation 1/4，累计覆盖 277/2,239 条来源消息，SummaryLookup 精确读取原文 |
 | Session | 306 条均保留；原列只有追加历史所需的 next_seq、updated_at 改变，另增加 attributes |
-| 其他数据库 | 没有减少原行；Mobile 29,106 条回执保留并新增 handoff_pending，Akasha 只增加迁移 metadata，模型与安装账本只增加新表，yoyo 追加 18 项记录 |
+| 其他数据库 | 没有减少原行；Mobile 29,106 条回执保留并新增 handoff_pending，cable 只增加迁移 metadata，模型与安装账本只增加新表，yoyo 追加 18 项记录 |
 | 调度 | 1 个原任务按 JobStore 解码后完全相等，只增加 version/jobs/operations/fires 容器 |
 | 文件 | 136,824 个原文件再次逐个 SHA-256 比较，仅 9 个已解释路径变化；原 MEMORY/SELF、附件文件和所有原插件数据文件未改 |
 
@@ -2094,7 +2094,7 @@ GitHub Watch 移除运行时 `turn_id` 读写，并以明确的停机配置迁�
 
 首轮在 2.3 GB 配额下发生 cgroup OOM（exit 137），不能计为成功；完整 inspect 与日志保留。Core 配额改为 3.2 GB 后正常启动与重启。两个 Docker internal 网络阻断真实外发；容器内和容器 IP 的 health 均为 ready，但该配置没有建立宿主 loopback 发布监听，因此不声称验证了宿主发布路径。
 
-这一轮还真实发现 Observe `0ab8ad5d` 的后台投影缺少 runtime scope。Observe `f60fab88` 改为每轮取得短 scope，在等待下一轮前释放。真实 OwnerState/RecallRecords 的 PluginManager 回归先复现相同授权错误，再通过完整投影和重启；该版本经正式安装链装回旧数据副本，连续 78 秒多轮投影错误为 0，919 条原 rag_queries 可读且数据库完整。副本没有 Akasha recall owner record，因此新增投影由上述真实 owner 用例证明，不伪造旧数据输入。最终 Fleet `daf6dbb` 固定此版本，14 个远端 PR head 与 gitlink 再次核对一致。
+这一轮还真实发现 Observe `0ab8ad5d` 的后台投影缺少 runtime scope。Observe `f60fab88` 改为每轮取得短 scope，在等待下一轮前释放。真实 OwnerState/RecallRecords 的 PluginManager 回归先复现相同授权错误，再通过完整投影和重启；该版本经正式安装链装回旧数据副本，连续 78 秒多轮投影错误为 0，919 条原 rag_queries 可读且数据库完整。副本没有 cable recall owner record，因此新增投影由上述真实 owner 用例证明，不伪造旧数据输入。最终 Fleet `daf6dbb` 固定此版本，14 个远端 PR head 与 gitlink 再次核对一致。
 
 每轮结束均清理本次 Core、Controller、Computer workload、网络与 Bridge；原失败证据与成功补验分开保存。新增证据入口为 `supervised-e2e/SUPERVISED_E2E_REPORT.md`、`supervised-e2e/OBSERVE_F60_SUPPLEMENTAL_E2E.md`、`external-cleanup/final-review.md` 和 `published-plugin-verification.json`。正式部署及真实服务切换未执行；Android 原生配套由独立移动端 PR 交付。不等待远端 CI，不合并任何 PR。
 

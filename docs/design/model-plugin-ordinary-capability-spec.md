@@ -29,7 +29,7 @@ MODEL_SETTINGS    Models artifact 内部的写事务 ServiceKey；外部控制�
 MODEL_DRIVERS     Provider 插件注册协议实现
 ```
 
-这五个名字不是五套 manager，也不能把同一个 Python 对象原样 provide 五次。它们是共享一个私有 `ModelsState` 的五个不同 facade value：正常调用路径中，Akasha 持有的对象没有聊天方法，Onboarding 持有的对象没有写方法，Provider 持有的对象也没有其他 Connection。Provider 插件只通过 `MODEL_DRIVERS` 注册 driver，不提供第二套模型注册表，也不要求 Core 按 Provider 名称分支。仓库内置调用者只从公开插件 API 注入上述 Service，不 import `agent.provider`、`agent.model_runtime.*`、`bootstrap.providers` 或其他插件源码。
+这五个名字不是五套 manager，也不能把同一个 Python 对象原样 provide 五次。它们是共享一个私有 `ModelsState` 的五个不同 facade value：正常调用路径中，cable 持有的对象没有聊天方法，Onboarding 持有的对象没有写方法，Provider 持有的对象也没有其他 Connection。Provider 插件只通过 `MODEL_DRIVERS` 注册 driver，不提供第二套模型注册表，也不要求 Core 按 Provider 名称分支。仓库内置调用者只从公开插件 API 注入上述 Service，不 import `agent.provider`、`agent.model_runtime.*`、`bootstrap.providers` 或其他插件源码。
 
 `builtin` 只表示随发行版安装和默认启用。每个模型插件必须通过外置源码、正式 install、冷启动和真实调用 Gate；不能外置安装的实现不属于普通插件。
 
@@ -40,7 +40,7 @@ MODEL_DRIVERS     Provider 插件注册协议实现
 
 ## 2. 用户意图与设计准则
 
-用户希望 Cable 最终由多个平等、非特权插件组合而成。模型插件化是第一条高价值纵向切片：普通 OpenAI-compatible 模型、Codex 登录和 OpenCode Go 登录可以独立增加或移除；ReAct、Akasha、Onboarding、Scheduler、Subagent 和 Wake 只依赖自己真正需要的能力。
+用户希望 Cable 最终由多个平等、非特权插件组合而成。模型插件化是第一条高价值纵向切片：普通 OpenAI-compatible 模型、Codex 登录和 OpenCode Go 登录可以独立增加或移除；ReAct、cable、Onboarding、Scheduler、Subagent 和 Wake 只依赖自己真正需要的能力。
 
 本设计同时遵守两组约束：
 
@@ -52,7 +52,7 @@ MODEL_DRIVERS     Provider 插件注册协议实现
 ```text
 Provider 作者：注册一个 driver
 Turn/ReAct 调用者：在 admission 时冻结一组模型，然后按 role 调用
-Akasha：绑定一个 embedding 模型，然后批量编码
+cable：绑定一个 embedding 模型，然后批量编码
 Onboarding：读取 catalog，通过 settings 提交修改
 ```
 
@@ -104,7 +104,7 @@ PluginManager
 | Scheduler | 注入 `SCOPED_TURNS`，由 Core Turn 间接使用模型 | 依赖方向正确；无需直接拿模型 |
 | Subagent | 注入 `SCOPED_TURNS`，由 Core Turn 间接使用模型 | 依赖方向正确；无需直接拿模型 |
 | Wake | 注入 `SCOPED_TURNS`，由 Core Turn 间接使用模型 | 依赖方向正确；无需直接拿模型 |
-| Akasha | 注入 `TEXT_EMBEDDING_SETTINGS`，再自行构造 `memory2.Embedder` | 只注入配置，没有注入 embedding 执行资源；Akasha知道 URL、key 和 wire format |
+| cable | 注入 `TEXT_EMBEDDING_SETTINGS`，再自行构造 `memory2.Embedder` | 只注入配置，没有注入 embedding 执行资源；cable知道 URL、key 和 wire format |
 | 设置与 Onboarding | `bootstrap/settings_api.py` 直接操作模型 store、认证和 provider probe | UI/API owner 与模型领域混合 |
 
 除表中入口外，当前 `bootstrap/chat_api.py` 的模型目录、`agent/plugins/generation_job_host.py` 的 job provider/model scope、视觉工具、compaction、memory consolidation 和若干 bootstrap tool wiring 也直接捕获 `ModelRegistry`、role provider 或 `LLMProvider`。迁移不能只替换被动 ReAct；第 10.6 节列出完整目标映射。
@@ -116,7 +116,7 @@ PluginManager
 - v3 插件已经使用 `ServiceKey`、`inject`、`Context.provide()`、`Effect`、Root/Fiber、candidate/stable snapshot 和 lease。
 - `CHANNELS`、`SCOPED_TURNS`、`UI_SLOTS`、`TOOL_CATALOG` 等已经证明“Core 提供 registry，插件注册 contribution”的组合形状可行。
 - Scheduler、Subagent 和 Wake 不需要直接选择模型；它们通过 `SCOPED_TURNS` 使用同一 Turn 执行路径。
-- Akasha 当前只获得 embedding 设置，实际 HTTP embedding 仍由 Akasha内部构造。
+- cable 当前只获得 embedding 设置，实际 HTTP embedding 仍由 cable内部构造。
 
 设计推断：
 
@@ -189,7 +189,7 @@ ModelExecution
      ┌─────────┴─────────┐          ┌─────────┴────────────────┐
      │ Provider plugins   │          │ Consumers                │
      │ openai-compatible  │          │ Turn runtime / ReAct     │
-     │ codex              │          │ Akasha                   │
+     │ codex              │          │ cable                   │
      │ opencode-go        │          │ Onboarding / Model UI    │
      └────────────────────┘          └──────────────────────────┘
 ```
@@ -325,7 +325,7 @@ class BoundEmbeddingModel(Protocol):
     async def embed(self, texts: Sequence[str]) -> EmbeddingResult: ...
 ```
 
-`describe()` 只读取当前 models revision 的配置和已封印 driver 定义，不读取 credential、不打开网络，也不拥有 lease 或第二份 identity 算法。它让 Akasha 在构造 kernel 前审计既有 sparse index。`bind()` 是 embedding 的唯一执行入口：当前 task 有 `ModelExecution` 时复用其 frozen snapshot；没有时必须已处于 exact runtime scope，再建立短命 embedding binding。Akasha 只取得 `EMBEDDINGS`，不取得完整 chat execution；Turn、post-commit worker 和 Wake maintenance 都沿用各自已有或短命的 generic runtime scope。ContextVar 只是 models 插件内部的 snapshot 传播，不是第二个公共参数；继承到子 task 不构成授权，owner task 不同必须 fail-loud。
+`describe()` 只读取当前 models revision 的配置和已封印 driver 定义，不读取 credential、不打开网络，也不拥有 lease 或第二份 identity 算法。它让 cable 在构造 kernel 前审计既有 sparse index。`bind()` 是 embedding 的唯一执行入口：当前 task 有 `ModelExecution` 时复用其 frozen snapshot；没有时必须已处于 exact runtime scope，再建立短命 embedding binding。cable 只取得 `EMBEDDINGS`，不取得完整 chat execution；Turn、post-commit worker 和 Wake maintenance 都沿用各自已有或短命的 generic runtime scope。ContextVar 只是 models 插件内部的 snapshot 传播，不是第二个公共参数；继承到子 task 不构成授权，owner task 不同必须 fail-loud。
 
 `EmbeddingSpaceDescriptor` 至少包含 driver identity、model ID、dimensions、normalization 和 schema version；这些字段共同决定 embedding space identity，不另造一个 owner 类型。默认 embedding 改变时产生新 space；不得把新旧向量静默写入同一索引空间。
 
@@ -411,7 +411,7 @@ Provider driver 不拥有：
 - Session 模型选择；
 - model registry revision；
 - Turn 和 Session；
-- Akasha embedding index；
+- cable embedding index；
 - PluginManager 或 snapshot publication；
 - 其他 Provider 的 connection 或 credential。
 
@@ -516,9 +516,9 @@ Turn admission
 
 ReAct 不读取模型数据库、不选择 default、不持有全局 model service。Scheduler、Subagent 和 Wake 继续只注入 `SCOPED_TURNS`；它们不得复制选择或 binding 逻辑。
 
-### 10.3 Akasha
+### 10.3 cable
 
-Akasha 把 `TEXT_EMBEDDING_SETTINGS` 替换为 `EMBEDDINGS`。Prompt、Tool、post-commit 和 Wake semantic scoring 都由 Akasha 的窄 adapter 在调用边界建立 embedding binding；已有 Turn 复用当前 generic runtime scope，detached post-commit 携带 source scope，Wake timer 用 `ctx.runtime_scope()` 建立一次短 scope：
+cable 把 `TEXT_EMBEDDING_SETTINGS` 替换为 `EMBEDDINGS`。Prompt、Tool、post-commit 和 Wake semantic scoring 都由 cable 的窄 adapter 在调用边界建立 embedding binding；已有 Turn 复用当前 generic runtime scope，detached post-commit 携带 source scope，Wake timer 用 `ctx.runtime_scope()` 建立一次短 scope：
 
 ```python
 inject = (COMMANDS, TOOL_CATALOG, UI_SLOTS, EMBEDDINGS, INTERACTION_UNDO)
@@ -528,9 +528,9 @@ async with embeddings.bind(model_id=pinned_descriptor.model_id) as bound_embeddi
     result = await bound_embedding.embed(texts)
 ```
 
-Akasha 只保存从 `EmbeddingSpaceDescriptor` 导出的 space identity 和向量，不读取 Base URL、API Key 或 provider 名，不自行创建通用 HTTP Embedder。默认空间、connection 或 driver 改变后，现有 kernel 在任何新读写前进入 optional health degradation，Prompt/Wake 不因此打断聊天，也不继续写旧空间。
+cable 只保存从 `EmbeddingSpaceDescriptor` 导出的 space identity 和向量，不读取 Base URL、API Key 或 provider 名，不自行创建通用 HTTP Embedder。默认空间、connection 或 driver 改变后，现有 kernel 在任何新读写前进入 optional health degradation，Prompt/Wake 不因此打断聊天，也不继续写旧空间。
 
-旧 sidecar 或新默认空间的恢复由 artifact 自己拥有：`/akasha_reindex confirm` 只原子记录当前 descriptor 的显式请求；下一次 `runtime.started` 只创建 artifact-owned worker，formal Root 成为 current 且可租用后再开始修复。worker 先备份 `sessions.db` 和两份 sidecar，每个远程 embedding batch 单独取得并释放一次 exact-Root scope，再审计完整性、构建候选 sidecar 并发布。请求只在最终 kernel 重新通过 identity 检查后删除；失败或 Root 退役保留请求与备份并维持可观察降级。已经发布的历史 Yoyo ID 和既有 Akasha-import helper 继续可重放；helper 只可为已删除的 Core Config 做窄兼容读取改写，不得增加新的 import edge 或执行入口。fresh workspace 与新修复统一走 artifact-owned repair。
+旧 sidecar 或新默认空间的恢复由 artifact 自己拥有：`/akasha_reindex confirm` 只原子记录当前 descriptor 的显式请求；下一次 `runtime.started` 只创建 artifact-owned worker，formal Root 成为 current 且可租用后再开始修复。worker 先备份 `sessions.db` 和两份 sidecar，每个远程 embedding batch 单独取得并释放一次 exact-Root scope，再审计完整性、构建候选 sidecar 并发布。请求只在最终 kernel 重新通过 identity 检查后删除；失败或 Root 退役保留请求与备份并维持可观察降级。已经发布的历史 Yoyo ID 和既有 cable-import helper 继续可重放；helper 只可为已删除的 Core Config 做窄兼容读取改写，不得增加新的 import edge 或执行入口。fresh workspace 与新修复统一走 artifact-owned repair。
 
 ### 10.4 Scheduler、Subagent 与 Wake
 
@@ -565,7 +565,7 @@ Onboarding 注入 `MODEL_CATALOG` 判断是否具备可用默认聊天模型和�
 | `BackgroundJobActivityAdapter` 和 plugin job | live Root 的 Models provider → `CHAT_MODELS` | job 真正开始时，不在 host 构造时 |
 | compaction / Markdown profile projection | live Root 的 Models provider → `CHAT_MODELS`，显式 role | 各自执行单元开始时 |
 | vision/read-image 工具 | live Root 的 Models provider → `CHAT_MODELS`，显式 vision role | 工具调用开始时 |
-| Akasha online/rebuild | `EMBEDDINGS` | 每个 embedding batch/完整 rebuild scope 开始时 |
+| cable online/rebuild | `EMBEDDINGS` | 每个 embedding batch/完整 rebuild scope 开始时 |
 | Scheduler / Subagent / Wake | 继续只用 `SCOPED_TURNS` | 由 Turn runtime 间接解析 |
 | setup wizard / 无模型壳 | 通用 Plugin Installer；模型配置暂沿用现有 settings surface | 不创建临时 Core provider |
 | `plugins/cable_clients/channel.py` Web Chat model catalog | live Root 的 `MODEL_CATALOG` provider | 每次 Web 请求 |
@@ -660,7 +660,7 @@ Plugin snapshot 和 model revision 是两个正交变化轴，不强行合成一
 | capability unknown | models | 保存 unknown；调用保持 provider 原始边界 |
 | provider timeout/rate limit | driver | 保持可区分 typed error 和 retryable 属性 |
 | context 超限 | driver/models public error | 不转为空回复，不自动切换模型 |
-| embedding dimension 不符 | embeddings/models | 拒绝写入目标 space；Akasha index 不变 |
+| embedding dimension 不符 | embeddings/models | 拒绝写入目标 space；cable index 不变 |
 | candidate probe 失败 | PluginManager + models | candidate 拒绝；stable 保持可用 |
 | model revision 冲突 | models settings | 拒绝 stale writer并返回 current revision |
 
@@ -679,7 +679,7 @@ Plugin snapshot 和 model revision 是两个正交变化轴，不强行合成一
 | workspace Binding | 首次设置 default chat/default embedding/role | 显式切换并增加 revision | 指向 disabled Model 时 unavailable，不自动改指 | 清除显式 binding 后回到已定义 fallback 规则 | models plugin | transaction receipt、旧 revision |
 | Session model selection | 用户首次固定 model/effort | Session/Turn admission owner 在 catalog 纯校验后切换 | 清除后跟随 workspace default | 只删除该 metadata key；不改变 Message | Session owner；models 仅校验 | sessions.db backup、message digest |
 | Credential payload | Connection 创建/登录成功 | 同 auth ID refresh/token rotate | Connection disabled | 只随独立 Connection 删除流程 | models plugin；driver 仅持有窄 handle | secret-mode backup、auth probe、无日志泄漏检查 |
-| Embedding space/index | 首次使用一个完整 identity | 同 space 只追加合法向量和索引状态 | default 改变后旧 space retired/read-only | 仅显式 reindex/删除操作；不得随 Provider 卸载自动删除 | consumer plugin，如 Akasha | space identity、source message digest、index audit |
+| Embedding space/index | 首次使用一个完整 identity | 同 space 只追加合法向量和索引状态 | default 改变后旧 space retired/read-only | 仅显式 reindex/删除操作；不得随 Provider 卸载自动删除 | consumer plugin，如 cable | space identity、source message digest、index audit |
 | Plugin artifact/cache | install candidate/stable publication | upgrade/revert | uninstall/retire generation | 正式 uninstall/cache GC 协议 | PluginManager | install receipt、snapshot identity、revert target |
 
 `sessions.db/messages` 继续只追加。模型切换、Provider 卸载、embedding 重建和插件迁移都无权 UPDATE 或 DELETE 已有消息正文。
@@ -708,14 +708,14 @@ Plugin snapshot 和 model revision 是两个正交变化轴，不强行合成一
 
 | 变化 | 允许改变 | 不得迫使改变 |
 |---|---|---|
-| 新增 Provider | 新 Provider 插件、driver catalog | Core、models 实现、ReAct、Akasha |
+| 新增 Provider | 新 Provider 插件、driver catalog | Core、models 实现、ReAct、cable |
 | Provider transport 升级 | 对应 driver generation | model revision、Session selection、其他 Provider |
 | 切换默认 chat model | model Binding/revision | Provider 插件、ReAct 算法、embedding default |
 | Session 选择模型 | Session selection | workspace default、embedding、其他 Session |
 | 切换默认 embedding | embedding Binding/revision、新 space | chat selection、ReAct、Provider lifecycle |
 | 修改能力识别 | Provider evidence mapper 或 models normalization | Core、Session/Turn schema |
 | 修改模型设置 UI | UI contribution | transport、credential schema、ReAct |
-| 卸载 Akasha | Akasha contribution/runtime | models、Provider、Session messages |
+| 卸载 cable | cable contribution/runtime | models、Provider、Session messages |
 | 卸载某 Provider | 该 driver contribution与 availability | 其他 Provider、models data、Core |
 
 任一矩阵行出现不在“允许改变”列的代码修改，评审者必须要求解释或拒绝方案。
@@ -732,7 +732,7 @@ Plugin snapshot 和 model revision 是两个正交变化轴，不强行合成一
 
 | 如果合并 | 立即增加的无关能力 |
 |---|---|
-| `CHAT_MODELS + EMBEDDINGS` | Akasha 的正常向量调用对象直接暴露无关 chat/tool-call 方法面 |
+| `CHAT_MODELS + EMBEDDINGS` | cable 的正常向量调用对象直接暴露无关 chat/tool-call 方法面 |
 | `MODEL_CATALOG + Models RPC` | Onboarding、Dashboard、picker 的正常只读对象直接暴露模型库写方法 |
 | `MODEL_DRIVERS + 任一消费 view` | Provider 的正常注册对象直接暴露执行其他 Provider 或改 workspace default 的方法 |
 
@@ -772,15 +772,15 @@ Turn 内 embedding     EMBEDDINGS.bind() → embed(...)
 
 ## 16. 一次功能切换
 
-没有临时 adapter 时，不存在“models 已接管，但某个现有 Provider、Akasha 或 control consumer 尚未迁移”的可发布中间态。实现可以拆成未启用的独立提交，产品切换必须一次完成：
+没有临时 adapter 时，不存在“models 已接管，但某个现有 Provider、cable 或 control consumer 尚未迁移”的可发布中间态。实现可以拆成未启用的独立提交，产品切换必须一次完成：
 
 1. **基线 Gate，不是运行状态**：固定当前 model role、Session selection、usage、stream、tool call、retry、error、embedding 和 active execution 语义；建立差分 normalization allowlist，默认 `semantic_delta: none`；记录全部直接消费者。
 2. **决策前置**：接受对 0027/0039 的 owner 勘误；没有 accepted 决策不得切换 owner。
 3. **公共合同与 state owner**：增加五个 ServiceKey/Protocol/DTO 和五个 facade；把 registry、selection、capability normalization、settings transaction 与 credential handle 移入普通 `models` artifact。
 4. **最小 schema**：保留现有模型库和 `model_connections.provider`，把它解释为 `driver_id`；增加 connection config、default embedding 与两张 model 表的 capability JSON envelope。不增加 driver/version/contract/digest 表或通用 Binding 表。
 5. **三个 Provider 同时迁移**：`openai-compatible`、Codex 和 OpenCode Go 分别成为外置 artifact；auth、refresh、transport、catalog 和 profile 全部随各自 driver 迁移。
-6. **全部消费者同时切换**：bootstrap 在 committed snapshot 内解析 Service；Akasha 改为 `EMBEDDINGS`；chat/settings/Web API、job、compaction、vision 和 memory consumer 按第 10.6 节迁移。
-7. **一次 legacy handoff**：Yoyo 把旧 `[llm]` 与 `[memory.embedding]` 的最终事实写入 models registry，并只把 Session 中同一维度的既有向量改为最终 space identity；消息正文和 Akasha sidecar 不变。Akasha 先明确降级，再由 `/akasha_reindex confirm` 沿 artifact-owned repair 重建派生文件，不重复请求已经完整的向量。
+6. **全部消费者同时切换**：bootstrap 在 committed snapshot 内解析 Service；cable 改为 `EMBEDDINGS`；chat/settings/Web API、job、compaction、vision 和 memory consumer 按第 10.6 节迁移。
+7. **一次 legacy handoff**：Yoyo 把旧 `[llm]` 与 `[memory.embedding]` 的最终事实写入 models registry，并只把 Session 中同一维度的既有向量改为最终 space identity；消息正文和 cable sidecar 不变。cable 先明确降级，再由 `/akasha_reindex confirm` 沿 artifact-owned repair 重建派生文件，不重复请求已经完整的向量。
 8. **删除旧链**：证明零消费者后删除 `agent/provider.py` 的 Provider 分支、`ModelRegistry`/`ModelGeneration`/`RoleBoundProvider`、DB-to-Config 投影和 bootstrap builders；不保留旧 bootstrap → 新 Service adapter。
 9. **联合普通插件 Gate**：四个源码目录同时移出仓库，仅通过正式 artifact install，完成 chat + embedding + auth + control API + uninstall/reinstall 数据恢复。
 
@@ -829,8 +829,8 @@ Turn 内 embedding     EMBEDDINGS.bind() → embed(...)
 
 ### 18.3 Embedding 验收
 
-- Akasha 唯一直接 inject 的模型能力是 `EMBEDDINGS`；运行配置和日志无 secret。
-- 默认 embedding 切换产生新的 space descriptor/identity，旧索引不混写；在显式 reindex 完成前 Akasha 可观察降级。
+- cable 唯一直接 inject 的模型能力是 `EMBEDDINGS`；运行配置和日志无 secret。
+- 默认 embedding 切换产生新的 space descriptor/identity，旧索引不混写；在显式 reindex 完成前 cable 可观察降级。
 - 一个 Turn 中途修改默认 embedding 或升级其 Provider，Turn 内后续 embedding 仍使用该 Turn view 的旧组合；下一独立 embedding execution 使用新组合。
 - dimension mismatch 在写入前失败；Session message 和旧索引 digest 不变。
 - Provider 卸载后旧 embedding 数据保留；重装兼容 driver 后可继续使用。
@@ -840,7 +840,7 @@ Turn 内 embedding     EMBEDDINGS.bind() → embed(...)
 
 - Passive Turn 通过通用 Turn owner取得 `CHAT_MODELS`。
 - Scheduler、Subagent、Wake 的 manifest/inject 不增加模型 Service，仍经 `SCOPED_TURNS` 执行。
-- Akasha inject 从 `TEXT_EMBEDDING_SETTINGS` 改成 `EMBEDDINGS`，不再构造通用 HTTP Embedder。
+- cable inject 从 `TEXT_EMBEDDING_SETTINGS` 改成 `EMBEDDINGS`，不再构造通用 HTTP Embedder。
 - server/control 的 Model API 不含 Provider ID 分支；现有 Onboarding 前端与完整动态 Web 面板由后续 UI contribution 规格验收。
 - 无模型时 2236 管理壳可打开；聊天 readiness 明确不可用而不是进程崩溃。
 
@@ -860,7 +860,7 @@ Turn 内 embedding     EMBEDDINGS.bind() → embed(...)
 3. models 与 Provider 是否有重复 registry、generation、credential 或 capability owner。
 4. 常用任务是否通过一个直接入口完成。
 5. 增加第四个 Provider 是否只增加一个普通插件。
-6. Akasha、ReAct、Onboarding、Wake/Scheduler/Subagent 是否只依赖所需能力。
+6. cable、ReAct、Onboarding、Wake/Scheduler/Subagent 是否只依赖所需能力。
 7. plugin snapshot 与 model revision 是否在一次绑定中同时冻结。
 8. 外置安装 Gate 是否能发现仓库路径、私有 import、Core 特判和残留 cache 造成的假普通插件。
 9. 持久状态的增加、更新、失效、减少、owner 和恢复证据是否完整。

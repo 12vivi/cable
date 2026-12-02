@@ -88,7 +88,7 @@ T-3ed982 修复 Gate 模型影响映射后，独立 `gpt-5.6-terra/xhigh` 的 T-
 才是联合验收结论。未运行的 Gate、远端 CI 或正式状态不得由分支结果代替。
 
 剩余工作是 T06 其余可达性/持久清理边界、T07 显式离线发布和最终联合验收。
-普通换镜像重启仍按既有 selection 读取旧归档，不能声称自动采用新版 Akasha。
+普通换镜像重启仍按既有 selection 读取旧归档，不能声称自动采用新版 cable。
 远端 CI、真实发布/恢复和 final enable 仍未验收。
 
 ## 2026-09-23 · R1 语义与验收映射
@@ -438,9 +438,9 @@ Tools、UI、模型及资源 provider 中与全局 snapshot 绑定的部分要�
 - 旧发布等待测试已退役；[现行更新调用排空](../../tests/test_plugin_hot_reload.py)与[卸载期限及清理 owner](../../tests/test_plugin_uninstall_root_drain.py)保护有限排空，旧行为及替代边界见[§6.4 验收映射](#64-t01-验收映射本-worktree-副本补充)。
 
 Issue #750 报告了发布长时间等待、
-整组装载和 Akasha 重放拖慢可用性等现象。这些生产现象来自 issue，并非本次重新测量。
-源码中 Akasha 启动等待 rebuild 和首轮 consume，见 [Akasha](../../plugins/akasha/plugin.py)：488～539 行。
-更新 Fitbit 不应触发它的启动链；不必先改造 Akasha 的业务，才能解决这个问题。
+整组装载和 cable 重放拖慢可用性等现象。这些生产现象来自 issue，并非本次重新测量。
+源码中 cable 启动等待 rebuild 和首轮 consume，见 [cable](../../plugins/akasha/plugin.py)：488～539 行。
+更新 Fitbit 不应触发它的启动链；不必先改造 cable 的业务，才能解决这个问题。
 
 根因不是“所有 owner 都太多”，而是**把局部代码替换提升成了全局运行事务**。
 拓扑、业务数据、实际资源各有 owner 是必要分工；多套运行图与多阶段晋升不是本次目标所需。
@@ -475,7 +475,7 @@ Issue #750 报告了发布长时间等待、
                        ┌ 依赖该服务的消费者及子作用域 ┐
                        └───────────────────────────────┘
 
-┌ 模型、Akasha、Shell 等无关分支 ┐
+┌ 模型、cable、Shell 等无关分支 ┐
 │ 原对象、原任务、原资源继续运行 │
 └───────────────────────────────┘
 ~~~
@@ -1517,7 +1517,7 @@ namespace 变化静默清理 continuation。embedding 持久绑定仍由 model/s
 **三个例子调用链**（批次 A 内核已接线，公共消费者迁移仍归 B）：
 1. 普通工具调用（tools → reply）：调用点 `async with ctx.runtime_scope()` 对本 Fiber activation 取 `OwnerCall`/`RuntimeScope` 保护；require 走本 activation dependency_store；owner 换代后旧 Context 在捕获处 `STALE_ACTIVATION`，不进入新 activation。
 2. Shell 单 owner cleanup（shell.py:370）：注册时固定原始 Shell Context、ShellOwners 与 Shell `TaskAdmission`；清理 Task 由 Shell admission 接纳，raw child 用 `capture_runtime_scope()` 保护同一 Shell scope；create_task 失败显式 close，普通 cancel/pause 仍等真实清理，只有明确 abandon 释放 caller waiter。
-3. Akasha startup（plugin.py:521/532）：内核 `_load` 持 transition 发 RUNTIME_STARTING/STARTED；回调内 `ctx.runtime_scope()` 经生命周期 binding（Context+实际执行 Task）授权（T03a-5-R1 合同）；watcher spawn 的后台任务经 `_activation_ready` 闸后自行走正常许可路径，不冒用生命周期授权。
+3. cable startup（plugin.py:521/532）：内核 `_load` 持 transition 发 RUNTIME_STARTING/STARTED；回调内 `ctx.runtime_scope()` 经生命周期 binding（Context+实际执行 Task）授权（T03a-5-R1 合同）；watcher spawn 的后台任务经 `_activation_ready` 闸后自行走正常许可路径，不冒用生命周期授权。
 
 #### T03a-2/T03a-3 局部 RuntimeScope：合同已撤回，原子保留原语已落地
 

@@ -34,7 +34,7 @@
 - Included Markdown 只接受 cursor 到 cut point 的 exact source plan，并与
   `session_compaction_prepares`、immutable receipt、ledger INSERT 组成 crash saga；
 - Excluded session 只推进 ledger，不写 Markdown/PENDING/event；
-- `messages`、`tool_chain`、MEMORY/SELF/PENDING 和 Akasha 输入继续保持既有 owner 与只追加
+- `messages`、`tool_chain`、MEMORY/SELF/PENDING 和 cable 输入继续保持既有 owner 与只追加
   语义。
 
 ## 历史验收（不再作为当前 Gate）

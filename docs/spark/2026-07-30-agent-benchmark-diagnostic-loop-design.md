@@ -14,7 +14,7 @@
 本系统使用 Terminal-Bench 2.1 的 89 个 case 发现 Akasic Agent 与 harness 的通用
 工程问题，持续完成以下循环：
 
-1. 在独立环境中运行真实 Akasic + Akasha。
+1. 在独立环境中运行真实 Akasic + cable。
 2. 封存 trace、runtime、verifier、usage 和隔离证据。
 3. 让只读分析 agent 提出可证伪假设。
 4. 由 Root Coordinator 审核归因、实验和停止条件。
@@ -41,7 +41,7 @@ candidate、不同 attempt 最好结果拼成的总分。
 - 把 invalid infra attempt 解释为模型或 Agent 能力失败。
 - 为难以解决的 case 无限重复相同尝试。
 - 把单题翻转直接宣传为通用 Agent 改进。
-- 让 scoring runtime 读取其他 case 的 trace、分析结论或共享 Akasha。
+- 让 scoring runtime 读取其他 case 的 trace、分析结论或共享 cable。
 - 在用户授权前执行优化后的正式完整 89 题 eval。
 - 自动合并 PR、修改正式 workspace 或切换线上 runtime。
 
@@ -76,7 +76,7 @@ candidate、不同 attempt 最好结果拼成的总分。
 ┌──────────┐ ┌──────────┐ ┌──────────┐
 │ Case A   │ │ Case B   │ │ Case C   │
 │ 独立容器 │ │ 独立容器 │ │ 独立容器 │
-│ 独立Akasha│ │ 独立Akasha│ │ 独立Akasha│
+│ 独立cable│ │ 独立cable│ │ 独立cable│
 └────┬─────┘ └────┬─────┘ └────┬─────┘
      │ terminal 后封存，不实时干预
      └─────────────┼─────────────┘
@@ -125,11 +125,11 @@ Root 是唯一实验调度者和最终归因 owner，职责包括：
 
 ### 4.2 Case Runtime
 
-每个 attempt 使用独立 Docker 容器、workspace、HOME、配置、Akasha 和 runtime：
+每个 attempt 使用独立 Docker 容器、workspace、HOME、配置、cable 和 runtime：
 
 - 只接收标准 task instruction。
 - 不接收其他 case 的 trace 或分析结论。
-- 不共享 scoring Akasha。
+- 不共享 scoring cable。
 - 不挂载正式 workspace 或 Docker socket。
 - 不发布 host port。
 - 任务进行期间不接受候选代码更新。

@@ -8,7 +8,7 @@
 
 所有插件制品只从根目录普通文件 `plugin.py` 加载，再调用 `apply(ctx)`。
 不接受 TOML `entrypoint`，也不寻找其他文件名；缺失或符号链接入口在导入前拒绝。
-Akasha、Wake、Scheduler、Compaction 和 Markdown Memory 的旧 `message_plugin.py`
+cable、Wake、Scheduler、Compaction 和 Markdown Memory 的旧 `message_plugin.py`
 已重命名，Python 导入者须改为对应的 `.plugin`，没有兼容别名。
 
 ```text
@@ -396,7 +396,7 @@ Core compiler 不读取、冻结或复制插件 UI 目录，宿主只持请求 a
 `LivePluginUiProvider` 承担 RPC 线程池、容量、超时和请求租约；
 Web HTTP/RPC 使用 revision、摘要、slot 和有界结果。
 宿主装配模块提供 `core.plugin_ui.v1` 请求 adapter，但不检测
-`inject(UI_SLOTS)` 或创建业务注册表。仓库内 Akasha 的真实安装组合已显式选择 `ui`。
+`inject(UI_SLOTS)` 或创建业务注册表。仓库内 cable 的真实安装组合已显式选择 `ui`。
 
 ## 6. Generation 与单 Root
 

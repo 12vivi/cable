@@ -35,7 +35,7 @@
 Ledger 正常增加固定消息/模型向量，同键不同值拒绝覆盖；迁移只复制旧向量及导入标记，
 不减少源表。卸载不删派生文件。只有显式清除派生库后才按缺失处理，重新计算不得修改
 源消息、owner 或原库向量。派生库迁移前后完整行与源库字节比较是本层恢复证据；
-Akasha 丢库恢复按 [0107](../decisions/0107-restore-missing-vectors-before-reading-memory.md)
+cable 丢库恢复按 [0107](../decisions/0107-restore-missing-vectors-before-reading-memory.md)
 补缺向量后装载原图；真实三轮学习的相同非空召回，以及消息库/学习图库字节不变，
 共同证明该路径。模型不可用或空间改变时恢复明确失败。
 
@@ -246,7 +246,7 @@ Visuals 生成的自包含 HTML（旧版为 `cable.visual.v1` JSON）是下表�
 | 对象 | 正常增加 | 允许的原位或逻辑变化 | 允许物理减少的条件 |
 |---|---|---|---|
 | `sessions.db/messages` | 每次持久化一批新消息时 INSERT；同一 session 的 `seq` 单调增加且不复用 | 正常收发不改旧正文；当前代码存在显式 `update_message`，但它是否属于获授权产品语义仍待确认 | 只有用户主动撤销消息或删除会话/线程，管理命令才能 DELETE；带 `control_turn_id` 的显式 interaction 只能整组原子撤销，并声明目标、cascade、备份和审计 |
-| `sessions.db/sessions` | 新 session INSERT，并由 Session admission 固定 attributes；已有 session 的新消息仍追加到 `messages` | `visibility` 与 `learning` 创建后不变，同 ID 属性冲突失败；其余允许更新的名称、时间、高水位、当前 compaction generation 和主动流程时间等 metadata 沿既有 owner；`last_consolidated` 只能由 checkpoint 提交事务推进；`deleted_at` 只由用户显式软删/恢复原位写（yoyo 只增加列），软删是逻辑失效、消息物理保留，见 [0086](../decisions/0086-session-soft-delete-and-akasha-replay.md)；`title` 由用户显式重命名/清除原位写；启用自动标题时也允许首条输入按 SES-012 条件写入空值（yoyo 只增加列），空值回到首条消息推导、不改变 `updated_at`，见 [0087](../decisions/0087-session-title-override.md) | 只有用户主动删除 session/thread 时，由 session 管理边界级联删除 |
+| `sessions.db/sessions` | 新 session INSERT，并由 Session admission 固定 attributes；已有 session 的新消息仍追加到 `messages` | `visibility` 与 `learning` 创建后不变，同 ID 属性冲突失败；其余允许更新的名称、时间、高水位、当前 compaction generation 和主动流程时间等 metadata 沿既有 owner；`last_consolidated` 只能由 checkpoint 提交事务推进；`deleted_at` 只由用户显式软删/恢复原位写（yoyo 只增加列），软删是逻辑失效、消息物理保留，见 [0086](../decisions/0086-session-soft-delete-and-cable-replay.md)；`title` 由用户显式重命名/清除原位写；启用自动标题时也允许首条输入按 SES-012 条件写入空值（yoyo 只增加列），空值回到首条消息推导、不改变 `updated_at`，见 [0087](../decisions/0087-session-title-override.md) | 只有用户主动删除 session/thread 时，由 session 管理边界级联删除 |
 | `sessions.db/channel_identities` | `ChannelIdentities` 在首次渠道接纳时 INSERT 唯一 recipient；显式 yoyo 只为已知旧渠道迁移 metadata | provider identity move 只替换同一行的 `chat_id/updated_at`；不创建或改写 Session。失败接纳按精确版本恢复原路由，其他接纳已覆盖时不回滚 | 失败且尚未提交 Input 的接纳可按 receipt 删除本次新行；用户显式删除 Session 时，由原 Session 删除审计事务调用 identity owner 的窄函数删除对应 recipient。整库 backup 同时保存路由；普通 turn、卸载和 candidate discard 无清理权 |
 | `sessions.db/channel_identity_migrations` | 已知旧渠道的显式 yoyo 或首次正式 identity write INSERT durable marker | marker 不更新；即使失败接纳撤销路由或身份表为空，旧 Session metadata 也不再拥有路由裁决权 | 普通 Session 删除、失败接纳、插件卸载和维护不得删除；只随用户明确删除/恢复整个 workspace 而减少，整库 backup 是恢复证据 |
 | `sessions.db/attachments` + `attachment_imports` | Core Channel artifact import 先固定 intent，再以不可覆盖文件发布和 ready row 增加 immutable artifact | import 只按 `prepared → file_published → artifact_committed` 推进；ready metadata、hash、size 与 storage key 不原位改写 | 当前没有普通自动减少协议；Session/插件删除只减少 binding，不删除 artifact；物理减少必须是用户明确的数据管理操作并先做引用扫描、备份与 hash 验证 |
@@ -260,7 +260,7 @@ Visuals 生成的自包含 HTML（旧版为 `cable.visual.v1` JSON）是下表�
 | 候选新链 `owner_records` 的 compaction `summary:*` 与 `head:*` | compaction 创建只读摘要记录，包含完整消息来源、parent/generation、正文与模型调用出处；摘要与 head 同事务提交 | 只有该 owner 可按 parent CAS 推进 head；摘要只允许完全相同的幂等重放，不覆盖旧 generation | 无自动减少协议；旧 ledger/prepare/receipt 保留。恢复读取原生 SQLite 备份；发布失败整笔回滚。第 08 层候选已接入生成、原始归档读取与 Output 使用引用；旧摘要由 `20260908_01_legacy_summaries` 只增转换当前有效祖先链；version 0 保存完整原行与 digest，不补造模型调用或输出上限。失效旧分支和 prepare/receipt 保留；非空 prepare 拒绝转换。迁移回执 `migration:legacy-summary-v1` 与记录/head 同事务增加且不自动减少；删除失效与正式 workspace 切换仍待验收 |
 | `sessions.db/messages.metadata` | Message writer 随新消息一次 INSERT 普通 JSON 附加信息；Core 检查大小和插件写入归属 | 随正文不可变；同 ID 重放核对完整 metadata，不更新。插件卸载或版本不支持只使解释不可用，字段仍保留；反馈与消费进度归插件自己的记录 | 无自动减少协议，物理减少只随已批准消息管理操作。加列迁移先保存 SQLite 一致备份，核对完整旧行、rowid、外键与 integrity_check；不改旧 body、不搬旧内容块。未接纳新消息时可在维护窗口恢复迁前全库；已经接纳新消息时须保留新库，不能用旧备份覆盖新增事实 |
 | 旧 `sessions.db/turns` | 当前普通执行不再写入；Turn 从 Message 投影得到，旧表与数据保留 | 旧状态和 items、usage、error、final response 保留，当前执行不再推进旧状态机 | 当前只有显式 thread/session 删除路径可以减少；是否另设 retention 仍待确认 |
-| FTS 与 `message_embeddings` | 由新消息触发建索引或计算向量 | FTS 可以从正文重建；embedding 迁移属于独立流程。Akasha 确定性重建必须复用 sessions 中已存向量 | 用户撤销/删除原始消息时同步减少，或由独立索引维护流程重建；上下文裁切无权删除 |
+| FTS 与 `message_embeddings` | 由新消息触发建索引或计算向量 | FTS 可以从正文重建；embedding 迁移属于独立流程。cable 确定性重建必须复用 sessions 中已存向量 | 用户撤销/删除原始消息时同步减少，或由独立索引维护流程重建；上下文裁切无权删除 |
 | `uploads/` | 每个新附件写入新的 UUID 文件 | 当前没有生产代码原位改写附件；消息引用决定附件仍然有效 | 消息仍引用时必须保留；当前没有引用计数、级联删除或 GC 协议，因此不得按年龄、当前 prompt 是否使用或代码清理自动删除 |
 | `uploads/artifacts/` | Core Channel import 以固定 artifact ID 创建不可覆盖 regular file，并 fsync 文件与目录 | 已发布文件不可原位覆盖；SessionDB ready row 是可见性 owner，orphan 只由 audit 报告 | 当前没有普通自动删除协议；candidate discard、Turn 失败、Session 删除、插件卸载均无权删除；未来 GC 需单独合同、完整引用扫描与可恢复备份 |
 | 旧 `mobile.db/mobile_attachment_imports` | 已退役；当前代码不再新增或更新。既有行曾固定设备上传与 Core artifact ID 的映射 | 未结算行及引用仍属于历史恢复证据；本次源码清理不推断它们已完成 | 无当前自动清理 owner。物理减少须独立盘点原库、artifact 引用和完整备份；不得反向删除 Session artifact |
@@ -293,12 +293,12 @@ Visuals 生成的自包含 HTML（旧版为 `cable.visual.v1` JSON）是下表�
 | `consolidation_writes.db` | compaction plugin 为 `session_compaction_receipt` INSERT immutable crash-recovery receipt | v4 保存 source-plan digest、实际 runtime/model/usage 并发布新 profile fact；旧 v3 只恢复 ledger 和保留审计；同 key 内容漂移 fail-loud | receipt 是恢复与审计证据，当前没有自动删除或跨库 cascade |
 | `markdown-profile-writes.db` | Markdown owner 按 `source_ref + kind` 增加操作 draft、首次 before-image 和 applied receipt；提炼 draft 与会话进度同事务提交 | pending 重放同一操作；独立整理及超额剪枝不推进会话进度。applied 区分文件提交与前提失效冲突；已应用 child 后不再重写迟到 ancestor，旧版 receipt 只读保留 | 当前没有自动删除协议；它是 Markdown 档案及旧 PENDING 的恢复证据，超额剪枝不减少 receipt |
 | `memory2.db/*` | 无当前 writer；经典记忆退出前曾写入结构化记忆和替换关系 | runtime 不再读取、导入或更新 | 只作为历史归档备份，不自动删除 |
-| `akasha.db` | 固定算法读取 `sessions.db/messages` 和已有 `message_embeddings`，增加图、激活和查询记录；重建与在线学习共用同一个 `MessageConsumer` | 可以用同一组输入确定性重建；用户整组撤销 interaction 后由 Akasha owner 串行全量替换；只读 Inspector 从既有表派生视图，不新增状态；重建不调用 LLM，也不重新解释历史 | 只能由显式 sidecar rebuild/maintenance 或 interaction 撤销协调流程替换；模型或维度不匹配必须 fail-loud；缺少固定向量的单个 turn 明确跳过并记账（`consumption.skipped`），不计入图 |
+| `akasha.db` | 固定算法读取 `sessions.db/messages` 和已有 `message_embeddings`，增加图、激活和查询记录；重建与在线学习共用同一个 `MessageConsumer` | 可以用同一组输入确定性重建；用户整组撤销 interaction 后由 cable owner 串行全量替换；只读 Inspector 从既有表派生视图，不新增状态；重建不调用 LLM，也不重新解释历史 | 只能由显式 sidecar rebuild/maintenance 或 interaction 撤销协调流程替换；模型或维度不匹配必须 fail-loud；缺少固定向量的单个 turn 明确跳过并记账（`consumption.skipped`），不计入图 |
 | `memory/akasha-graphs/<摘要>/akasha.db` 与 `manifest.json` | MEM-013 的 isolated 范围第一次有成员 Session 时建立；与 default 图同一 `MessageConsumer`，只消费路由到本图的 Session，从成员第一条消息开始学习；`manifest.json` 记录 `v2:` 前缀的有序维度元组 JSON 键 | 与 `akasha.db` 相同：同输入确定性重建，显式重建逐图建立恢复点（`backups/rebuild/graphs/<摘要>/`）后原子替换；本 PR 旧预览图不自动搬迁或回退读取 | 与 `akasha.db` 相同，没有自动减少协议；范围归档不删除图文件 |
-| `sessions.db/owner_records` 的 Akasha `scope-policy` 子空间 | 每个 `(维度, 取值)` 至多一条 `{learn, recall}`（旧记录缺少 recall 时为 true），只在该取值尚无 Session 时由同一写事务创建；缺失即 global | 不允许原位更新；同值重放幂等，不同值失败 | 无减少协议；改写需要另行批准的重建协议 |
-| `sessions.db/owner_records` 的 `projects` 记录 | Web 先提交 Akasha 策略，再以稳定 ID 请求 projects 插件按 `project:<id>` 创建项目记录（名称、原始创建名称、归档标记、创建时间）；原始名称只用于同 ID 创建重放 | 只允许改名和归档；归档后不再接纳新 Session，原始创建名称不更新 | 无删除协议；历史 Session 的 scope 必须始终能解析到记录；未确认 Web 请求留在浏览器 localStorage，刷新只读并单独展示，用户显式继续才以原 ID/策略重放；停止尝试只删本地请求，不撤销服务端事实 |
+| `sessions.db/owner_records` 的 cable `scope-policy` 子空间 | 每个 `(维度, 取值)` 至多一条 `{learn, recall}`（旧记录缺少 recall 时为 true），只在该取值尚无 Session 时由同一写事务创建；缺失即 global | 不允许原位更新；同值重放幂等，不同值失败 | 无减少协议；改写需要另行批准的重建协议 |
+| `sessions.db/owner_records` 的 `projects` 记录 | Web 先提交 cable 策略，再以稳定 ID 请求 projects 插件按 `project:<id>` 创建项目记录（名称、原始创建名称、归档标记、创建时间）；原始名称只用于同 ID 创建重放 | 只允许改名和归档；归档后不再接纳新 Session，原始创建名称不更新 | 无删除协议；历史 Session 的 scope 必须始终能解析到记录；未确认 Web 请求留在浏览器 localStorage，刷新只读并单独展示，用户显式继续才以原 ID/策略重放；停止尝试只删本地请求，不撤销服务端事实 |
 | `sessions.db/sessions.attributes.scope` | SES-010：Session 首次接纳时由 conversation 调 `SESSION_ADMISSION` 写入；空 scope 不写键，旧行字节不变 | 不允许原位更新；冲突接纳失败 | 只随 SES-003 删除 Session 一起减少 |
-| 新链路 `sessions.db/owner_records` 的 Akasha `recall:*` | Akasha 在实际查询完成后只创建一条版本化出处，含绑定、查询来源、图版本、命中 Message 引用及顺序，不复制聊天正文；单条最多 1 MiB、45 个命中 | 正常路径不原位更新，也不随后续学习改写。模型取消或未生成最终回答不使“发生过查询”失效；该记录不证明请求已发送或消息已送达 | 无自动减少协议。恢复读取同一 workspace SQLite 备份，失败的记录事务不发布引用；未来删除必须由独立管理合同列出已有 Citation 的影响。本项属于第 08 层新接口，正式插件接线仍待完成 |
+| 新链路 `sessions.db/owner_records` 的 cable `recall:*` | cable 在实际查询完成后只创建一条版本化出处，含绑定、查询来源、图版本、命中 Message 引用及顺序，不复制聊天正文；单条最多 1 MiB、45 个命中 | 正常路径不原位更新，也不随后续学习改写。模型取消或未生成最终回答不使“发生过查询”失效；该记录不证明请求已发送或消息已送达 | 无自动减少协议。恢复读取同一 workspace SQLite 备份，失败的记录事务不发布引用；未来删除必须由独立管理合同列出已有 Citation 的影响。本项属于第 08 层新接口，正式插件接线仍待完成 |
 
 ### 3.3 自主运行、扩展与控制状态
 
@@ -379,7 +379,7 @@ H4 后 Core 配置、Setup、Prompt、Dashboard 与 Mobile Runtime Inspection �
 `plugin:cable_clients` 的 `owner_records` 中，`navigation:pins` 是 WEBUI-009 的唯一服务端置顶
 记录。显式置顶追加类型与稳定身份引用，显式取消只移除指定引用；整个有序列表在既有 OwnerStore
 事务内原位更新，不另存标题、成员、rank 或 pinned 字段。首次读取不创建记录。目标失联、项目
-归档、插件停用、分页缺席都不自动减少引用。目标已软删（[0086](../decisions/0086-session-soft-delete-and-akasha-replay.md)）
+归档、插件停用、分页缺席都不自动减少引用。目标已软删（[0086](../decisions/0086-session-soft-delete-and-cable-replay.md)）
 同样不自动减少引用：pins 接口继续返回引用，但不再返回该会话的 pin 行，恢复后原样可用。
 没有自动删除记录或 Session/Message cascade。
 恢复依赖原 sessions.db/OwnerState；重新打开数据库保留准确顺序。代码回滚不删除这一记录。
@@ -558,19 +558,19 @@ workspace 之外还有两组明确的全局状态：
 | `channel_identity_migrations` | `session.identities`；显式 yoyo 只接收已知旧来源规则 | 迁移与 Channel identity 写入 | 每个 channel 的永久标记；运行时不扫描 metadata，未知来源不因通用迁移而被写入空标记 |
 | `session_compactions` | `session.store.SessionStore`，由 Core checkpoint owner 请求 | prompt replay、Markdown reconciliation、删除恢复 | append-only generation lineage、source provenance、retained tail、summary、usage 和失效状态 |
 | `interaction_memory_reconciliations` | 已退役 | 无当前 consumer；turn-effects Yoyo 备份 SessionDB 后删除旧表 | 不保留兼容读写路径 |
-| `messages` | `SessionStore` | prompt 历史、dashboard、Akasha、检索工具 | 原始 user/assistant/tool 消息和单调 `seq` |
+| `messages` | `SessionStore` | prompt 历史、dashboard、cable、检索工具 | 原始 user/assistant/tool 消息和单调 `seq` |
 | `attachments` / `attachment_imports` | 独立 `session.artifact_store.ArtifactStore` + 物理 `ChannelAttachmentArtifactStore` | v3 Channel、Message/Session read projection | ready metadata 只 INSERT；import 正常由 prepared → file_published → artifact_committed，非终态允许记录错误，最后两张表同事务提交；无逻辑失效、普通删除或自动 GC。恢复使用同 ID 与 hash 的原文件、import 记录和 SQLite 备份 |
 | `message_attachments` | 新链路为 `MessageLog` 追加事务；旧链路仍由 `SessionStore` 管理 | prompt/read adapter、Channel history | 新链路由 ContentReferences 固定有序引用，不保留 direction/extra 投影；旧链路仍保持原投影合同。追加时与正文同事务；只随用户明确的数据管理操作减少，附件本体不级联删除。恢复证据为正文、绑定顺序、外键与 SQLite 备份 |
 | `turns` | control/runtime 持久化路径 | 控制面、恢复和审计 | turn 输入、items、usage、error、final response 与终态 |
 | `messages_fts` + triggers | `SessionStore` 自动维护 | 消息全文搜索 | 可由 `messages` rebuild 的 FTS5 索引 |
-| `message_embeddings` | `MessageEmbeddingStore` | Akasha、Wake 等语义检索 | 按消息和模型保存的向量；Akasha 重建必须复用这些已存向量，不得临时重算 |
+| `message_embeddings` | `MessageEmbeddingStore` | cable、Wake 等语义检索 | 按消息和模型保存的向量；cable 重建必须复用这些已存向量，不得临时重算 |
 | `message_embedding_migrations` | `MessageEmbeddingStore` | embedding 迁移 | 已导入 source 的幂等记录 |
 
 **F-002：** `plugins.akasha.engine` 明确把 `sessions.db/messages` 标为 truth。正常会话持久化路径只 INSERT 新消息；现有 update/delete/session cascade 方法属于用户数据管理边界，不能由上下文裁切、重构、检索或保留期猜测调用。
 
 **F-002A：** 含 `control_turn_id` 的 transcript 是一个不可拆分的用户数据管理单元。单消息和 generic batch 删除入口必须返回 `interaction_delete_required` 及 `control_turn_id`，由客户端显式转调 interaction 撤销；撤销前创建并验证不可覆盖的完整 SessionDB 快照，再在一个 SessionDB 事务中删除整组 U+A 与对应 `message_embeddings`。若 `last_consolidated` 位于该组内或组后，回退到组前消息边界；响应与日志报告旧/新游标及备份路径，其他消息、`seq` 高水位和附件保持不变。
 
-**F-003：** FTS 在缺失或旧 tokenizer 时会从 `messages` rebuild。独立的 embedding 迁移可以显式生成新模型向量，但这不属于 Akasha 重建；Akasha 只能读取 sessions 中与目标模型匹配的已存向量，缺失或错配必须失败。`message_embeddings` 与完整历史一起受 `CTX-001` 保护，不能在 prompt 裁切中顺带删除。
+**F-003：** FTS 在缺失或旧 tokenizer 时会从 `messages` rebuild。独立的 embedding 迁移可以显式生成新模型向量，但这不属于 cable 重建；cable 只能读取 sessions 中与目标模型匹配的已存向量，缺失或错配必须失败。`message_embeddings` 与完整历史一起受 `CTX-001` 保护，不能在 prompt 裁切中顺带删除。
 
 ### 7.2 `uploads/`
 
@@ -598,7 +598,7 @@ Markdown plugin 还维护：
 - `PENDING.retired.md`：保留 legacy PENDING 与 snapshot 的原始文本和文件边界。
 - `consolidation_writes.db` 现在只由 compaction plugin 写 checkpoint receipt；Markdown 不共享写 owner。
 
-**F-005：** 当前主线不创建或写入 `memory/HISTORY.md` 和 `memory/journal/`。compaction 只发布来源无关的 durable committed fact；Markdown plugin 只更新 MEMORY/SELF，Akasha 继续独立消费 completed transcript。旧 `_handbook/memory-markdown.md` 对五文件模型的说明已经过时，入口处已加警告。
+**F-005：** 当前主线不创建或写入 `memory/HISTORY.md` 和 `memory/journal/`。compaction 只发布来源无关的 durable committed fact；Markdown plugin 只更新 MEMORY/SELF，cable 继续独立消费 completed transcript。旧 `_handbook/memory-markdown.md` 对五文件模型的说明已经过时，入口处已加警告。
 
 ### 8.2 `memory/memory2.db`（退役归档）
 
@@ -610,13 +610,13 @@ Markdown plugin 还维护：
 | `vec_items` | sqlite-vec 加速 | 可由 `memory_items.embedding` 重建的索引 |
 
 经典记忆插件已经删除；runtime 不再打开、导入或更新 `memory/memory2.db`。已有文件原样保留，
-只作为可恢复历史归档，不参与 Akasha replay。
+只作为可恢复历史归档，不参与 cable replay。
 
 **F-006：** `memory_items` 不只是从原始消息确定性计算出的缓存。它包含模型提取、显式记忆、强化、supersede 和人工管理结果；只保留 `sessions.db` 不能证明能无损重建同一份 `memory2.db`。
 
 ### 8.3 `memory/akasha.db`
 
-Akasha V2 保存 turn 指针、engram hub、有向关系、activation/plasticity 事件和因果上下文。宿主 adapter 与重建入口都只从 `sessions.db` 读取原始正文；Akasha sidecar 不充当事实来源。完整调用链见 [Akasha V2 在线与确定性重放设计](akasha-v2-runtime-migration.md)。
+cable V2 保存 turn 指针、engram hub、有向关系、activation/plasticity 事件和因果上下文。宿主 adapter 与重建入口都只从 `sessions.db` 读取原始正文；cable sidecar 不充当事实来源。完整调用链见 [cable V2 在线与确定性重放设计](cable-v2-runtime-migration.md)。
 
 **F-007：** `akasha.db` 是由 `sessions.db/messages`、`sessions.db/message_embeddings`、固定算法和固定配置得到的派生图；`akasha-v2-index.db` 稀疏索引已退役，不再属于重建输入。重建复用已有 embedding，不调用 LLM，也不让模型重新解释历史；重建与在线学习共用同一个 `MessageConsumer`，不存在第二份重建实现。旧 `akasha_graph_snapshot.json` 和私有图 Dashboard 已退出 V2 运行时接口；Inspector 只读查询该 sidecar，不生成第二份快照，也不拥有保留或删除权限。
 
@@ -624,7 +624,7 @@ Akasha V2 保存 turn 指针、engram hub、有向关系、activation/plasticity
 
 **F-007B：** 重建入口在建立恢复点后按同一学习规则重放，并把结果一次原子替换。缺少固定向量的单个 turn 不学习，但必须在消费状态里写入明确的跳过记事（`consumption.skipped`，含原因），并在重建报告中给出跳过数；内容 hash 不匹配、模型/维度不匹配、非有限或零向量仍然 fail-loud。声明 `effects.post_commit=suppress` 的 Turn、双方都为空的纯媒体 Turn，以及没有正文输入的 Turn 不属于学习输入。
 
-**F-007C：** Akasha 启用时，interaction 撤销由 Akasha owner 先以 source-event gate 排空已开始的 `TurnCommitted` embedding + staging，再封住在线 query/commit，调用只允许删除目标 interaction 的 SessionStore 回调，递增 source generation、清除所有基于旧图节点生成的 pending ticket，并从剩余 canonical source 生成完整 sidecar 候选。候选按 index→memory 发布；两文件之间的崩溃窗口在下次启动通过 source/index 或 index/memory 身份失配触发确定性重建。删除已提交但重建失败时，运行时保持 fail-loud，不得继续提供旧 turn 节点；等待删除期间才开始的 source event 必须因 generation 失配而失效，不能重新写回 embedding。
+**F-007C：** cable 启用时，interaction 撤销由 cable owner 先以 source-event gate 排空已开始的 `TurnCommitted` embedding + staging，再封住在线 query/commit，调用只允许删除目标 interaction 的 SessionStore 回调，递增 source generation、清除所有基于旧图节点生成的 pending ticket，并从剩余 canonical source 生成完整 sidecar 候选。候选按 index→memory 发布；两文件之间的崩溃窗口在下次启动通过 source/index 或 index/memory 身份失配触发确定性重建。删除已提交但重建失败时，运行时保持 fail-loud，不得继续提供旧 turn 节点；等待删除期间才开始的 source event 必须因 generation 失配而失效，不能重新写回 embedding。
 
 ## 9. 主动流程、Wake、Drift 与调度
 
@@ -854,10 +854,10 @@ copy；其他同后缀文件仍是 opaque plugin-data，按字节恢复到隔离
 
 ### 12.1 Observe 的投影回执
 
-Message 重构后的 Observe 从 Turn、Models、Akasha 和 Markdown 的窄读取口建立诊断投影。
+Message 重构后的 Observe 从 Turn、Models、cable 和 Markdown 的窄读取口建立诊断投影。
 `observe.db/projection_receipts(domain, identity)` 由 Observe 单一 SQLite writer 与对应诊断行同事务追加；
 旧的 keyed 诊断行在打开数据库时补齐回执。回执不原位改写、不逻辑失效，也不随 trace retention 删除；
-目前没有自动减少协议。它证明该来源事实已经消费，避免旧 Akasha trace 在 90 天清理后被重扫写回。
+目前没有自动减少协议。它证明该来源事实已经消费，避免旧 cable trace 在 90 天清理后被重扫写回。
 Markdown `memory_writes` 保持无自动 retention。回执与 trace 一起包含在 Observe 数据库备份中；
 恢复需核对 SQLite 完整性、旧行回执回填，以及 trace 清理后重扫不复活。
 投影提交必须等到事务确认；写入失败向提交方报告，后续重扫重试，同一 writer 继续处理其余任务。
@@ -882,7 +882,7 @@ Markdown `memory_writes` 保持无自动 retention。回执与 trace 一起包�
 - MCP 声明修改前创建历史备份，发布失败自动回滚。
 - 凭据覆盖前保留一个固定名称备份。
 - 插件 cache 激活使用 staging、backup 和目录原子替换，失败回滚当前安装事务。
-- Akasha rebuild 脚本会备份旧 sidecar。
+- cable rebuild 脚本会备份旧 sidecar。
 - `scripts/rolling_backup.py` 支持普通文件复制、SQLite online backup、`integrity_check`、manifest、临时目录原子发布和成功后 prune。
 
 ### 13.2 已确认缺口
@@ -910,7 +910,7 @@ INT-001～INT-008 和 INT-011 已由花月哥哥确认，其中长期语义已�
 
 ### INT-002 `sessions.db/messages` 是对话唯一原始事实源 — 已确认
 
-确认内容：prompt history、runtime history view、FTS、embedding、Akasha 和 dashboard 都只能读取或投影消息。正常收发只追加原始消息；只有用户主动撤销消息或删除会话时，独立数据管理命令才能减少原始消息。
+确认内容：prompt history、runtime history view、FTS、embedding、cable 和 dashboard 都只能读取或投影消息。正常收发只追加原始消息；只有用户主动撤销消息或删除会话时，独立数据管理命令才能减少原始消息。
 
 已提升条款：SES-003、SES-005。任何 context/refactor 的 protected write set 永久禁止 `DELETE/UPDATE messages`；用户撤销/删除操作必须单独声明 change intent、目标、cascade、备份和审计。
 
@@ -928,11 +928,11 @@ INT-001～INT-008 和 INT-011 已由花月哥哥确认，其中长期语义已�
 
 已提升条款：MEM-005、MEM-008。`memory2.db` 进入最高备份级别；`vec_items` 可以重建，但整库不能按“向量缓存”排除。
 
-### INT-005 Akasha 两个 V2 sidecar 是确定性派生状态 — 已确认
+### INT-005 cable 两个 V2 sidecar 是确定性派生状态 — 已确认
 
-确认内容：Akasha 使用固定算法读取 `sessions.db/messages` 和已有 `message_embeddings` 重建，不引入 LLM 重新解释历史。算法和配置固定时，同一输入必须产生可复现的图。
+确认内容：cable 使用固定算法读取 `sessions.db/messages` 和已有 `message_embeddings` 重建，不引入 LLM 重新解释历史。算法和配置固定时，同一输入必须产生可复现的图。
 
-已提升条款：MEM-009。常规备份可以选择重建 Akasha，但必须检测全部 embedding 命中并验证 parity；缺失时不能生成残缺图后报告成功。
+已提升条款：MEM-009。常规备份可以选择重建 cable，但必须检测全部 embedding 命中并验证 parity；缺失时不能生成残缺图后报告成功。
 
 ### INT-006 主动、Wake 和 Drift 数据属于运行连续性 — 已确认
 
@@ -993,11 +993,11 @@ INT-001～INT-008 和 INT-011 已由花月哥哥确认，其中长期语义已�
 
 | 标签与级别 | 对象 | 当前合同 |
 |---|---|---|
-| **C · P0 原始事实与固定重建输入** | `sessions.db`（含 messages 与 message_embeddings）、`memory2.db`、MEMORY/SELF/PENDING、plugin-data、uploads | 不允许因缓存、裁切或重构丢失；Akasha 重建复用已存向量 |
+| **C · P0 原始事实与固定重建输入** | `sessions.db`（含 messages 与 message_embeddings）、`memory2.db`、MEMORY/SELF/PENDING、plugin-data、uploads | 不允许因缓存、裁切或重构丢失；cable 重建复用已存向量 |
 | **I · 待确认默认恢复集** | `schedules.json`、主配置、auth store、app-server token | INT-009/INT-010 尚未确认；当前只能在任务合同中显式选择并保护，不能写入默认 machine manifest |
 | **C · P1 行为连续性** | `proactive.db`、`wake_proactive.db`、`drift.db`、PROACTIVE_CONTEXT、consolidation idempotency | 启用对应能力时，恢复后不重复发送、不漏 ack、不丢工作流游标 |
 | **I · quota 恢复策略** | `proactive_quota.json` | INT-009 尚未确认；是否进入默认恢复集、是否只恢复当前窗口仍是 U |
-| **C · P2 可重建派生** | Akasha V2 sidecar、FTS、plugin Skill/MCP catalog、workspace skill links | 允许从固定输入或插件安装清单显式重建，但要有版本与 parity 证据 |
+| **C · P2 可重建派生** | cable V2 sidecar、FTS、plugin Skill/MCP catalog、workspace skill links | 允许从固定输入或插件安装清单显式重建，但要有版本与 parity 证据 |
 | **C · Companion 安装状态** | 插件 manifest、安装源与版本；cache 可从 source 重装 | 恢复后重新准备 Skill/MCP runtime 并发布同一能力集合 |
 | **I · P3 诊断证据** | recall/spawn/proactive traces、subagent-runs | INT-012 尚未确认；保留期、事故冻结、隐私与容量策略均不能从本表推导 |
 | **F + U · 运行控制** | PID、locks、readiness、socket、临时 shell/payload 文件；app-server token 除外 | 前五类由新进程重建是代码事实；token 是持久 secret，其恢复或轮换仍按 INT-013 等待确认 |
@@ -1120,9 +1120,9 @@ Delivery provider 的 Core Tasks 按目标 key 持有活动计数和短发送排
 
 工作台移除 `sessions.db` 文件授权与注册时的 SessionStore。只读异步路由从 middleware 已持有的 exact snapshot 取得 MessageCatalog，按原目录 cursor 和固定消息上界读取；返回原始 Message 正文与当前 Session 属性，不转换成另一份持久消息。旧编辑、删除和 compaction 管理路由不再注册；它们不能从旧 interaction 管理协议取得新 Message 的写入/减少权。历史库、旧摘要账、学习出处、附件和出站回执均保持，未接管能力沿原 TODO 单独交付。
 
-Akasha optional health 和内存中的启动锁、writer 指针不是持久事实。首次实际启用仍使用消费 owner 已有的切换上界；正常学习继续增加固定消息向量和原子发布图/消费出处，未配置模型或新默认空间不匹配不会重建、清空或混写图。已发布的历史空间内部不一致属于损坏，不能降级成无记忆。
+cable optional health 和内存中的启动锁、writer 指针不是持久事实。首次实际启用仍使用消费 owner 已有的切换上界；正常学习继续增加固定消息向量和原子发布图/消费出处，未配置模型或新默认空间不匹配不会重建、清空或混写图。已发布的历史空间内部不一致属于损坏，不能降级成无记忆。
 
-Embedding 的保存引用复用不可变 `bindings` 与代码归档：Models 注册表从实际选中的 driver Context 固定 models+driver 闭包，只增加 `model_id/space_identity/dimensions` 元数据。Akasha 工具的普通 capture 固定该引用；无模型时保存明确不可用原因，后续新 binding 才重新选择。旧引用不更新、没有逻辑失效标记或自动 GC。打开时从指定归档服务检查当前同名模型 identity/维度，默认模型变化不会重定向调用；endpoint/auth identity/config/空间变化会在嵌入前失败。同一 connection+auth identity 的 token refresh 沿既有 Models credential handle 读取当前凭据，不把 secret 存入代码或 binding，也不引入第二套模型设置历史库。
+Embedding 的保存引用复用不可变 `bindings` 与代码归档：Models 注册表从实际选中的 driver Context 固定 models+driver 闭包，只增加 `model_id/space_identity/dimensions` 元数据。cable 工具的普通 capture 固定该引用；无模型时保存明确不可用原因，后续新 binding 才重新选择。旧引用不更新、没有逻辑失效标记或自动 GC。打开时从指定归档服务检查当前同名模型 identity/维度，默认模型变化不会重定向调用；endpoint/auth identity/config/空间变化会在嵌入前失败。同一 connection+auth identity 的 token refresh 沿既有 Models credential handle 读取当前凭据，不把 secret 存入代码或 binding，也不引入第二套模型设置历史库。
 
 上述变化只在一次性 workspace 验收。源码恢复点为 `/tmp/message-app-composition-backup-20260907`；新增 yoyo、前端 source 与新测试可单独回退，未迁移正式 workspace。新库初始化/完整 App/模型设置与学习/真实归档召回/只读工作台和原始消息 SQL dump 保全已有集成证据，后续累计 Gate 单独报告。
 

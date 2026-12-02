@@ -43,7 +43,7 @@
 | Conversation / MessageReader | 一次回复共用增量读取视图；不同 reader 用完整 SQLite 行键共享弱引用解码结果 | 每次仍读数据库；外部管理改写、删除及事务回滚不能被旧缓存遮住 |
 | 附件读取 | 一次 SQL 读取一组 Message 的引用，避免按历史逐条重新解码 | Session 归属、缺失消息与附件顺序仍校验，不取得新写权限 |
 | Turn / Tools menu | 继续处理完整事实视图 | 不改变工作单元、工具发现、历史 binding 和 abandon 语义 |
-| Context materials | 继续按已固定的 contributor 顺序运行 | Akasha 的锁、图提交、取消排空和材料因果顺序不变 |
+| Context materials | 继续按已固定的 contributor 顺序运行 | cable 的锁、图提交、取消排空和材料因果顺序不变 |
 | Models projection | 批量读取调用账窄字段；重新渲染后，相同行复用上一份冻结表示 | 每轮仍检查真实调用状态并执行动态内容 renderer、工具名称查询 |
 | ModelRequest / 账本 | 已深冻结的值直接复用；请求摘要直接编码已验证 JSON | 可变 Mapping 仍复制；外部输入不能借 MappingProxyType 绕过深冻结 |
 | 模型 HTTP driver | 三个内置 driver 在 execution 内共用延迟创建的客户端；合并 system 行不再复制整份正文 | 凭据逐请求读取，Cookie 不跨请求继承，重试与部分流失败语义不变 |
@@ -58,7 +58,7 @@ HTTP 客户端由 `DriverConnection.close` 归还。`aclose()` 等待关闭完�
 
 ## 测量方法
 
-脚本位于 [`scripts/react-performance/`](../../scripts/react-performance/)，复用现有 application fixture，调用真实 ChannelInput、Source、Conversation、ReAct、Tools、Models 调用账和 Delivery。外部边界只有本地 SSE provider、两次实际文件工具写入和 fixture sender。可选 `--materials` 载入真实 Akasha/Markdown，embedding 由固定二维 fixture 提供。
+脚本位于 [`scripts/react-performance/`](../../scripts/react-performance/)，复用现有 application fixture，调用真实 ChannelInput、Source、Conversation、ReAct、Tools、Models 调用账和 Delivery。外部边界只有本地 SSE provider、两次实际文件工具写入和 fixture sender。可选 `--materials` 载入真实 cable/Markdown，embedding 由固定二维 fixture 提供。
 
 测量起点为 ChannelInput 入口，终点为 sender 入口。分别记录输入/输出/工具结果提交、provider 进出、工具进出、HTTP 收到完整请求、CPU 时间和实际消息解码次数。启动追赶不计入；线程任务有明确的完成屏障，避免把尚未完成的后台读取当成稳定状态。计时不包括手机/Web 网络上传，也不包括 sender 入口之后的外部送达。
 
@@ -66,7 +66,7 @@ HTTP 客户端由 `DriverConnection.close` 归还。`aclose()` 等待关闭完�
 
 curl 使用一个进程依次重放捕获的三份请求，每轮实验重放四次。脚本逐字节断言重放正文一致，另外核对跨版本的请求摘要与精确 HTTP 正文摘要。curl 从已编码文件发请求，因此它刻意不支付历史读取、材料、组装和持久回执成本；两者差值就是本次需要解释的 harness 开销。计时采用交替先后顺序，普通 HTTP 场景各两次；包含记忆的压力场景各一次，不宣称 p95。
 
-`--materials` 使用新建的记忆图并在已种入历史的 head 建立 cutover，随后学习本次新输出。它覆盖真实材料与消费路径，但不代表已有多年图状态、真实 embedding provider 或已安装外部 MCP 的延迟。没有改动 Akasha 算法或锁来换取速度。
+`--materials` 使用新建的记忆图并在已种入历史的 head 建立 cutover，随后学习本次新输出。它覆盖真实材料与消费路径，但不代表已有多年图状态、真实 embedding provider 或已安装外部 MCP 的延迟。没有改动 cable 算法或锁来换取速度。
 
 ## 最终结果
 
@@ -80,12 +80,12 @@ curl 使用一个进程依次重放捕获的三份请求，每轮实验重放四
 
 20,000 条历史的整段链路约减少 89%。新输入到达前，后台消费者已持有历史 Message；弱引用允许复用这些对象，所以普通 HTTP 场景的测量区间只新增解码 8 条消息。这不代表从冷数据库读入 20,000 条消息只需要解码 8 条。
 
-| 真实 Akasha/Markdown，单次样本 | 整段链路：main → 本 PR | 本 PR 的两次轮次间隙 |
+| 真实 cable/Markdown，单次样本 | 整段链路：main → 本 PR | 本 PR 的两次轮次间隙 |
 |---|---:|---:|
 | 1,000 条历史 | 2611.6 → 852.5 ms | 192.3 / 176.3 ms |
 | 20,000 条历史 | 35427.6 → 5307.2 ms | 1254.3 / 1253.4 ms |
 
-**达到的范围：** 短历史中，本地工具轮次间隙约 27–34 ms，1,000 条历史约 63–66 ms；20,000 条完整历史及记忆材料仍明显高于 curl，不能称为无感。剩余时间包含全事实投影、实时账本检查、token 估算、JSON 编码和 Akasha 材料处理。
+**达到的范围：** 短历史中，本地工具轮次间隙约 27–34 ms，1,000 条历史约 63–66 ms；20,000 条完整历史及记忆材料仍明显高于 curl，不能称为无感。剩余时间包含全事实投影、实时账本检查、token 估算、JSON 编码和 cable 材料处理。
 
 上述小样本只说明这台机器、该 fixture 的实测分布。短上下文的工具动作本身通常低于 0.2 ms；其余时间主要是耐久回执、独立归档 scope 和下一次请求准备。把这些 owner 的提交或关闭移到后台，或共享原本独立的 Root，会改变故障与隔离语义，本次保留这些成本。
 

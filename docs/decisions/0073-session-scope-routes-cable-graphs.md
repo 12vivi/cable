@@ -1,4 +1,4 @@
-# 0073 · Session scope 宽键路由 Akasha 物化图
+# 0073 · Session scope 宽键路由 cable 物化图
 
 - 状态：accepted / implemented（首版）
 - 日期：2026-09-25
@@ -8,7 +8,7 @@
 ## 背景
 
 用户需要 Project → Session → Message 的组织方式，并希望记忆可以选择是否与全局共享；以后还会增加
-`computer` 等维度。已有 Akasha 从全部可学习 Session 学习，只有 `learning=excluded` 这一个开关。
+`computer` 等维度。已有 cable 从全部可学习 Session 学习，只有 `learning=excluded` 这一个开关。
 
 ## 决定
 
@@ -18,9 +18,9 @@
 2. **Core 只存不解释。** 维度由唯一 owner 插件通过 `SESSION_ADMISSION.register_dimension`
    声明取值校验；`projects` 插件拥有 `project` 维度。Web 在项目内的首条消息携带
    `session_dimensions`，conversation 在写入 Input 前完成 create-once 接纳。
-3. **图是视图，不是分区。** 类比 Kafka：日志只有一份，每张 Akasha 图像一个 consumer group，
+3. **图是视图，不是分区。** 类比 Kafka：日志只有一份，每张 cable 图像一个 consumer group，
    有自己的成员选择器与进度。不相交分区无法表达“共享给全局”，视图可以。
-4. **策略归 Akasha。** 每个 `(维度, 取值)` 一条学习策略 `global | isolated | off` 和独立的 `recall` 开关，缺失分别为 global 和 true。
+4. **策略归 cable。** 每个 `(维度, 取值)` 一条学习策略 `global | isolated | off` 和独立的 `recall` 开关，缺失分别为 global 和 true。
    isolated 在多维间传染。图身份是有序维度元组的无歧义 JSON 编码（前缀 `v2:`），
    不做 hash 取模；维度取值含 `&`、`=` 时仍不能串图。
 5. **策略 set-once。** 只能在该取值尚无 Session 时写入；写入与“尚无 Session”检查在同一个
@@ -28,13 +28,13 @@
 6. **存储。** default 图保持 `memory/akasha.db` 零迁移；独立图放在
    `memory/akasha-graphs/<sha256 前缀>/akasha.db` 与 `manifest.json`；独立图从成员的第一条
    消息开始学习，不设 cutover 上界。embedding 与召回记录仍共享。
-7. **记忆槽位。** Akasha 提供 `plugin.claim.embedding_memory`，同一 Root 只允许一个
-   embedding 记忆系统；一个 Akasha 实例管理全部图。
-8. **项目创建。** Web 先以稳定项目 ID 提交 Akasha 的 set-once 策略，再让 Projects
+7. **记忆槽位。** cable 提供 `plugin.claim.embedding_memory`，同一 Root 只允许一个
+   embedding 记忆系统；一个 cable 实例管理全部图。
+8. **项目创建。** Web 先以稳定项目 ID 提交 cable 的 set-once 策略，再让 Projects
    按该 ID 幂等创建记录。Web 在本地保存未确认请求，刷新和目录读取只展示它；用户显式
    “继续创建”才以原 ID、原策略重放，或“停止尝试”只移除本地请求，不撤销可能已提交
    的策略或项目。没有 Projects 记录前，不开放可接纳 Session 的项目。
-   Projects 不解释策略，Akasha 不解释项目名称。
+   Projects 不解释策略，cable 不解释项目名称。
 
 本 PR 内先前预览版本使用分隔符拼接独立图键。新格式改变独立图摘要路径；不自动
 移动、删除或回退读取旧预览图。已有预览工作区应先备份，再由维护者按显式逐图重建
@@ -44,7 +44,7 @@
 
 MEM-013 的不可用状态按图保留。选择逐图停止，是因为每张图有独立的数据与消费进度；
 一张图需要重建不应阻断其他项目。公共 embedding 配置仍由公共健康项报告，图错误由
-Akasha 按图身份记录并汇总到健康视图；实际召回只报告目标图的错误，不回退到其他图。
+cable 按图身份记录并汇总到健康视图；实际召回只报告目标图的错误，不回退到其他图。
 状态只属于当前运行实例，重启从原图重新校验，不新增持久状态或自动重建路径。
 
 ```text
@@ -72,7 +72,7 @@ Akasha 按图身份记录并汇总到健康视图；实际召回只报告目标�
 
 ## 聊天导航偏好（2026-09-30）
 
-按 WEBUI-009，置顶是现有 `cable_clients` 的私有导航偏好，不属于 Projects、Session 或 Akasha。
+按 WEBUI-009，置顶是现有 `cable_clients` 的私有导航偏好，不属于 Projects、Session 或 cable。
 现有 `OWNER_STATE` 的 `navigation:pins` 只保存一份有序 `{kind, id}` 列表；项目 ID 和完整 Session key
 来自各自 owner。按目标幂等修改使用既有 OwnerStore 事务，避免两台客户端更新不同目标时相互覆盖。
 没有新插件、通用 sidebar framework、用户账户或 Session metadata 字段。
@@ -88,13 +88,13 @@ Projects / Session 事实 ──▶ 侧栏投影 ◀── 服务端有序置顶
 点读首条消息与 scope，不以近期目录首页是否命中决定存在性。界面继续从 Projects 目录读取名称，
 目标暂不可用时显示可取消的入口；不复制项目名称或建立成员表。
 
-新增/取消置顶只原位更新这一偏好记录；不减少 Session、Message、Project 或 Akasha 事实，不新增
+新增/取消置顶只原位更新这一偏好记录；不减少 Session、Message、Project 或 cable 事实，不新增
 schema 或迁移。插件停止/卸载不清除该记录；代码回滚保留引用，恢复同版本代码后可重读。浏览器
 展开状态独立保存在本地，搜索临时展开不写回。服务端失败保留原偏好并报告；响应丢失可重读或按
 同一目标重试，不能把未确认写入当成已取消。
 
-## 项目可关闭 Akasha（2026-10-04）
+## 项目可关闭 cable（2026-10-04）
 
-创建项目可选择“不使用记忆”：Akasha 保存 `learn=off, recall=false`。学习与召回是两个独立变化轴；保留 `off` 的“不学习但可召回”合同，不把新选择加入学习枚举。任一 scope 禁止召回时，该 Session 不产生自动召回材料、查询 embedding 或召回记录，显式召回和记忆反馈工具也返回明确的策略拒绝。学习仍通过同一个成员选择器排除这些 Session，重建沿用该选择器。
+创建项目可选择“不使用记忆”：cable 保存 `learn=off, recall=false`。学习与召回是两个独立变化轴；保留 `off` 的“不学习但可召回”合同，不把新选择加入学习枚举。任一 scope 禁止召回时，该 Session 不产生自动召回材料、查询 embedding 或召回记录，显式召回和记忆反馈工具也返回明确的策略拒绝。学习仍通过同一个成员选择器排除这些 Session，重建沿用该选择器。
 
-新字段不改写旧策略或 Message；旧记录缺少 `recall` 时继续允许召回。两项策略一起 set-once，同值重放仍幂等。该选项只控制 Akasha；会话上下文、聊天记录及其他插件拥有的 Markdown 档案不随之关闭或删除。
+新字段不改写旧策略或 Message；旧记录缺少 `recall` 时继续允许召回。两项策略一起 set-once，同值重放仍幂等。该选项只控制 cable；会话上下文、聊天记录及其他插件拥有的 Markdown 档案不随之关闭或删除。

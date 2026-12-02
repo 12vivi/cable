@@ -289,7 +289,7 @@ v3 的两个方法均为 async，实际文件读取由 Scheduler 排空；runtim
 `context.materials.v2` 的贡献者返回 system_prompt、reminders、summary、references
 结构映射；Context 边界校验并转成其内部材料。未知字段、错误类型、未授权 Prompt/摘要、
 重复引用证据冲突和跨 Root 注册均明确失败。没有旧 dataclass provider 的兼容分支；
-旧 key 不与新 ABI 混用。Prompt、Markdown、Akasha 和 compaction 分别声明局部注册输入。
+旧 key 不与新 ABI 混用。Prompt、Markdown、cable 和 compaction 分别声明局部注册输入。
 
 来源事实、召回查询记录、摘要来源范围与权限保持原 owner；召回工具仍从已保存查询
 重建同一呈现出处。本层不减少 Message、不重写旧摘要或学习数据。
@@ -396,7 +396,7 @@ Context 提供已有摘要校验、连续来源范围和已结算前缀算法；
 只追加摘要并推进原指针；权威消息正文没有写入或减少。
 
 Markdown 只读材料组合不要求安装 Compaction；真正遇到需要学习的摘要时必须取得
-原摘要读取能力，缺失明确失败，不跳过或伪造来源。Akasha 使用公开只读 embedding
+原摘要读取能力，缺失明确失败，不跳过或伪造来源。cable 使用公开只读 embedding
 接口与实际 Message 编码，重建写入器的权限归属继续单独处理。
 
 
@@ -405,7 +405,7 @@ Markdown 只读材料组合不要求安装 Compaction；真正遇到需要学习
 Dashboard 模块通过自己的 inject 声明只读查询能力；async 路由使用 DashboardContext.require
 在实际请求租约中取得该能力。Core 不保存业务 key 清单。未声明、没有请求作用域或
 请求 generation 与页面不符均明确拒绝。页面不能取得宿主 Root、任意 SQL 或 writer。
-Akasha、Wake 与工作台使用这一入口；真实 HTTP、持久事实和编译页面内容共同验证。
+cable、Wake 与工作台使用这一入口；真实 HTTP、持久事实和编译页面内容共同验证。
 
 ### 9.19 参考系统与有意的取舍
 

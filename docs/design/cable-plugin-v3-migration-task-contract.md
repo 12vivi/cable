@@ -1,11 +1,11 @@
-# Akasha 插件 v3 迁移任务合同
+# cable 插件 v3 迁移任务合同
 
 > 2026-09-15 勘误：[0071](../decisions/0071-plugin-composition-and-whole-runtime-updates.md) 已取代本文的两参数入口、精确参数名和 Core 配置模型校验。现行入口为 `apply(ctx)`，插件自行解析 `ctx.config`；下文相关描述仅保留历史背景。凭据脱敏及正式解析授权边界不因此取消。
 
 - 状态：implementation candidate
 - 日期：2026-08-17
 - 关联条款：PLG-001～PLG-004、PLG-008～PLG-010、PLG-014、MEM-009～MEM-010
-- 上游：[Akasha 在线与重放](akasha-v2-runtime-migration.md)、[被动回复 seam](plugin-v3-passive-response-seams-task-contract.md)、[0076](../decisions/0076-android-shell-retires-legacy-mobile-stack.md)、[持久化状态地图](persistence-state-map.md)
+- 上游：[cable 在线与重放](cable-v2-runtime-migration.md)、[被动回复 seam](plugin-v3-passive-response-seams-task-contract.md)、[0076](../decisions/0076-android-shell-retires-legacy-mobile-stack.md)、[持久化状态地图](persistence-state-map.md)
 
 ## 1. 目标
 
@@ -16,10 +16,10 @@ MemoryPlugin factory ── Core boot ──► AkashaMemoryEngine
                                           │
                        narrow formal port │ candidate port rejects access
                                           ▼
-AfterReasoningCtx ◄── Akasha v3 Fiber ── Plugin UI query
+AfterReasoningCtx ◄── cable v3 Fiber ── Plugin UI query
        │                                  │
        ▼                                  ▼
-pending user row                    Akasha sidecars
+pending user row                    cable sidecars
        │                                  │
        └──── SessionStore append ─────────┘ read-only Inspector
 ```
@@ -30,7 +30,7 @@ pending user row                    Akasha sidecars
 
 ## 2. exact Memory Turn port
 
-- `MEMORY_RUNTIME` 仍只公开 frozen engine name，供 `is_active(ServiceView)` 静态决定 Akasha 是否
+- `MEMORY_RUNTIME` 仍只公开 frozen engine name，供 `is_active(ServiceView)` 静态决定 cable 是否
   投入 Root；不得向其中加入 raw engine。
 - `MEMORY_TURN_RUNTIME` 只在所选 engine 实现 `MemoryTurnRuntimeApi` 且 active v3 consumer 声明
   依赖时由 Core 提供。formal port 只公开 `take_user_metadata(turn_id)` 与
@@ -48,20 +48,20 @@ pending user row                    Akasha sidecars
   marker 不伪装成已持久化事实。
 - append 失败或取消不产生部分 message、孤立 marker 或 cache/DB 分叉；成功后即使 caller 随后
   被取消，DB 与 cache 采用相同 rows。
-- `sessions.db/messages` 仍是唯一权威正文。Akasha sidecar 是可确定性重建投影；Inspector 不持有
+- `sessions.db/messages` 仍是唯一权威正文。cable sidecar 是可确定性重建投影；Inspector 不持有
   Session repository，也不直接打开 `sessions.db`。它需要的 tool-chain 展示字段由在线提交和离线
   rebuild 以同一规则写入 sidecar。
 - candidate 的 `data_root` 与声明的 `memory` root 都是隔离副本。Dashboard/Plugin UI query 只读该代
-  分配路径；discard、失败或取消后正式 SessionDB、Akasha sidecar 与 plugin-data 摘要不变。
+  分配路径；discard、失败或取消后正式 SessionDB、cable sidecar 与 plugin-data 摘要不变。
 
 ## 4. UI 与生命周期
 
-- Akasha v3 admission surface 仅包含 `api_version = 3`、静态 metadata、`is_active` 与精确
+- cable v3 admission surface 仅包含 `api_version = 3`、静态 metadata、`is_active` 与精确
   `apply(ctx)`；`apply` 注册 AfterReasoning typed listener 和一个 `PluginUiDefinition`，经 `UI_SLOTS.register_plugin_ui` 发布。
 - active synthetic assistant 只通过 exact port 读取同 session/turn 的 pending recall；persisted
   assistant、recent 与 detail 只读 sidecar。query 不返回完整 assistant text。
 - Dashboard 使用 `register(app, DashboardContext)`，只从 `data_root` 和声明的 `memory` root 建立
-  reader；inactive Akasha 不进入 Dashboard/Plugin UI registry。
+  reader；inactive cable 不进入 Dashboard/Plugin UI registry。
 - listener、Plugin UI binding 与 Dashboard binding 都由 generation/Fiber scope 持有；reload、discard、
   terminate 后不得残留 listener、query lease、module 或 reader binding。
 

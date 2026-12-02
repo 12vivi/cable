@@ -32,7 +32,7 @@
   browser client 仍消费既有 `core.web_ui.v1`，没有协议字符串兼容转换。
 - 当时的旧客户端 UI Slots 不在本层范围内；其 snapshot 字段现已退役。
 - Context 及 Manager Root 构造/清理职责未改；封存后的 Root freeze 调用由另一 worker 整合。
-- Akasha/Wake 仍按基线编辑 `message_plugin.py`；父分支整合入口 rename 时应将注册改动带到新路径。
+- cable/Wake 仍按基线编辑 `message_plugin.py`；父分支整合入口 rename 时应将注册改动带到新路径。
   静态 manifest 凭据链不在写集内；新 provider 的 manifest 仅声明自身普通入口。
 - 安装 fixture 中真正装载 UI 贡献插件的组合已显式加入 `ui`。
   发布脚本按 manifest 自动发现新包，无新增隐藏选择逻辑。

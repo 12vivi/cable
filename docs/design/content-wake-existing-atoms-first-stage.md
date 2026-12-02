@@ -269,7 +269,7 @@ turn.context_prepared
 
 当前 `TurnExecutionScope.tool_source` 只进入 Tool 调用归因，不会投影到 `BeforeTurnCtx`。但 `SCOPED_TURNS.start(channel=...)` 已把 channel 投影到 lifecycle context；Scheduler 也用自己的 channel 启动 scoped Turn。因此 Wake 使用 `channel="wake"` 分流 listener，`tool_source` 继续只负责工具归因，本阶段不新增 Core origin 字段。只有未来出现“同一 channel 内还必须区分 exact execution source”的真实案例，才重新评估来源无关的不可变 Turn origin。
 
-配置 delivery target 后，Wake Turn 使用目标 conversation Session，而不是另建 `wake:*` 用户历史。其 scope 固定为 `stateless + session_history_read + memory_read + memory_write=false`：react 能读目标会话最近历史和 Core 记忆，但临时 Wake input、reasoning 与普通 `final_response` 不进入 Session messages 或 Akasha。只有 durable provider delivery 完成后的 proactive assistant projection 才追加到目标 Session；因此连续 20 条未回复 proactive 会保留为 20 个独立主动 Message，随后 `u → a` 仍只形成一个普通 Akasha interaction，不把前面的主动消息并入该 interaction。
+配置 delivery target 后，Wake Turn 使用目标 conversation Session，而不是另建 `wake:*` 用户历史。其 scope 固定为 `stateless + session_history_read + memory_read + memory_write=false`：react 能读目标会话最近历史和 Core 记忆，但临时 Wake input、reasoning 与普通 `final_response` 不进入 Session messages 或 cable。只有 durable provider delivery 完成后的 proactive assistant projection 才追加到目标 Session；因此连续 20 条未回复 proactive 会保留为 20 个独立主动 Message，随后 `u → a` 仍只形成一个普通 cable interaction，不把前面的主动消息并入该 interaction。
 
 另一个已证明的缺口与 origin 无关：`BeforeTurnCtx` 看不到当前 durable `turn_id`，而 Content/Drift selection 必须绑定 Core 已经接受的 Turn；活进程 handle 丢失后，`SCOPED_TURNS` 也不能按 receipt 读取 SessionDB 中已经收敛的 terminal。最小 Core 修补仍属于同一个 Turn 聚合：lifecycle 投影当前 `turn_id`，并让 `SCOPED_TURNS.read(accepted_receipt)` 返回 immutable durable Turn view。插件不得获得 SessionStore 或完整 ControlService。
 

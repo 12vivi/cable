@@ -9,7 +9,7 @@
 ## 背景
 
 诊断控制面最初把并发硬限制为三个独立 attempt。首批 campaign 已证明每个 case 使用
-独立 Docker project、workspace、Akasha、网络和 artifact，完成后容器停止但保留。
+独立 Docker project、workspace、cable、网络和 artifact，完成后容器停止但保留。
 运行时观测显示三实例下 CPU、内存、磁盘和线上 owner 均有余量，维护者随后明确批准
 把最大并发提高到六。
 
@@ -20,7 +20,7 @@ Diagnostic campaign 的 `max_concurrent` 允许范围改为 1～6。六仍是 fa
 smoke，smoke manifest 才能为同一 source digest 打开六并发 Gate；旧的三并发 Gate
 不能授权新 campaign。
 
-每个 case 的独立容器、workspace、HOME、Akasha、网络、凭据引用和 artifact 边界保持
+每个 case 的独立容器、workspace、HOME、cable、网络、凭据引用和 artifact 边界保持
 不变。调度器的 semaphore 仍是唯一 slot owner；正式 workspace、线上 PID 或冻结源码
 发生变化时，campaign 失败。
 

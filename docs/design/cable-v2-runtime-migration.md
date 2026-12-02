@@ -1,14 +1,14 @@
-# Akasha V2 在线运行与确定性重放设计
+# cable V2 在线运行与确定性重放设计
 
 - 状态：implemented；正式 workspace 尚未部署
 - 日期：2026-07-27
-- 决策：[0006](../decisions/0006-akasha-v2-is-the-canonical-explicit-memory-engine.md)
+- 决策：[0006](../decisions/0006-cable-v2-is-the-canonical-explicit-memory-engine.md)
 - 需求：MEM-009、SES-003、GOV-005、TST-002、TST-005
 
 > **2026-09-18 勘误（收口第 8 层的旧兼容层）**：本文以下关于 `akasha-v2-index.db` 稀疏索引、
 > `Consumption.legacy_prefix`、`frozen_history` 导出物、`scripts/build_akasha_db.py` 与
 > `--sessions-db` 离线 CLI 的段落只保留历史证据；这些对象已随单一重建实现一起退役
-> （见 [0006 勘误](../decisions/0006-akasha-v2-is-the-canonical-explicit-memory-engine.md)
+> （见 [0006 勘误](../decisions/0006-cable-v2-is-the-canonical-explicit-memory-engine.md)
 > 与 [MEM-009](../projectneed.md)）。现行行为：`akasha.db` 是唯一派生 sidecar；重建 =
 > 空图 + 无切换上界重放同一个 `MessageConsumer`，由插件自有的一次性 Yoyo 迁移登记并在启动时
 > 兑现；缺少固定向量的单个 turn 明确跳过并记入 `consumption.skipped`。
@@ -24,7 +24,7 @@
 - 在线逐轮增长与对同一份历史做全量 replay 得到相同逻辑状态；
 - 重建、Docker 和报告都使用独立 workspace，不读写正式派生库。
 
-这次不部署正式 workspace，不迁移旧 Akasha Graph，也不保留旧 fast/slow、reinforce
+这次不部署正式 workspace，不迁移旧 cable Graph，也不保留旧 fast/slow、reinforce
 或可写检查器兼容层。Web Chat 的插件 UI 提供面向 V2 schema 的只读 Inspector；旧配置
 和旧 sidecar 的正式切换必须作为独立数据迁移执行。
 
@@ -40,7 +40,7 @@
 | recall trace/report | 诊断证据 | query 或重建生成 | 不参与图状态 | 按独立诊断 retention 管理 |
 | Inspector projection | 只读派生视图 | 每次请求从两个 V2 sidecar 重建 | 只缓存按文件签名失效的 dense 矩阵 | 不保存、无删除权限 |
 
-`sessions.db` 是唯一历史事实源。Akasha 不保存一份可独立修改的消息正文，也不因检索、
+`sessions.db` 是唯一历史事实源。cable 不保存一份可独立修改的消息正文，也不因检索、
 遗忘或图清理删除原始消息。
 
 ## 3. 组件结构
@@ -57,7 +57,7 @@
 │                                                    ▼         │
 │                       plugins/akasha/MemoryPlugin adapter     │
 │                                                             │
-│  Dashboard / Plugin UI ── read-only ──► Akasha Inspector    │
+│  Dashboard / Plugin UI ── read-only ──► cable Inspector    │
 └────────────────────────────────┬────────────────────────────┘
                                  │ byte-identical mirror
                                  ▼
@@ -228,7 +228,7 @@ sandbox。正式 workspace 只在宿主侧通过 SQLite online backup 生成快�
 - `sessions.db` SHA256、size、mtime；
 - `memory/akasha.db` SHA256、size、mtime。
 
-容器中的 scripted chat provider 只控制 Agent 回复与工具选择。Akasha embedding 使用
+容器中的 scripted chat provider 只控制 Agent 回复与工具选择。cable embedding 使用
 明确配置的真实 debug embedding endpoint；凭据只写权限为 `0600` 的临时配置，不进入
 仓库、日志或报告。若 endpoint 或凭据不可用，Docker Gate 返回 blocked/failed，不能
 用固定假向量声称在线路径通过。
@@ -247,7 +247,7 @@ Docker 场景必须观察：
 自动上下文沿用现有认知命名，不给每条记录标“语义”或“联想”：
 
 ```text
-# Akasha memory now=07-06
+# cable memory now=07-06
 
 ## 左脑记忆：精确回忆
 [07-06] user="..." assistant="最多 50 字..."
@@ -293,7 +293,7 @@ Inspector WebUI 源码位于普通插件入口 `plugins/akasha/web/`，与其他
 ## 10. API1 冻结历史与普通插件切流
 
 旧 Core 的 binding descriptor 是 API1，当前宿主只接受 API2。因此历史 `Applied` 和
-已保存的 Recall 不能继续打开旧 binding，也不能用同名的新 binding 重算。普通 Akasha
+已保存的 Recall 不能继续打开旧 binding，也不能用同名的新 binding 重算。普通 cable
 插件使用 `plugins/akasha/infrastructure/frozen_history.py` 读取一次性导出物；旧 Core
 导出器由独立迁移制品拥有，不能作为当前运行时依赖。
 
@@ -354,7 +354,7 @@ fresh workspace 没有历史 `Consumption` 时可以没有 sidecar，不能因�
 - replay 中断：目标 staging 不发布；现存 sidecar 的时间戳备份可恢复。
 - online commit 失败：异常上抛，不能把空结果当成功；原始 session 消息仍保留。
 - staged graph publish 失败：当前回复事实与 embedding/sparse suffix 保留；下一次
-  Akasha query 和 runtime close 传播同一失败。进程重启从 suffix 确定性补齐。
+  cable query 和 runtime close 传播同一失败。进程重启从 suffix 确定性补齐。
 - 正式部署前：备份旧 `config.local.toml` 和 `akasha.db`，在只读快照完成全量 Gate，
   再把规范 V2 config 与已验证 sidecar 作为同一个维护操作原子切换。
 - 回滚时同时恢复旧插件代码、旧 config 和旧 sidecar；不能只切代码后继续打开另一代
@@ -422,6 +422,6 @@ python docker/debug/gate.py run --base origin/main
 没有增加或减少；变化只发生在 6 个中断 turn 及其派生 hub 和关系。
 
 Docker Gate `AKV2-01` 至 `AKV2-06` 全部通过：第二轮 provider payload 确认包含自动
-Akasha 上下文；`recall_memory` 调用前后 logical state 相同；第二轮持久化后状态改变；
+cable 上下文；`recall_memory` 调用前后 logical state 相同；第二轮持久化后状态改变；
 停机 replay 与 online logical state 相同；Compose 无残留；正式 workspace 与仓库摘要
 不变。

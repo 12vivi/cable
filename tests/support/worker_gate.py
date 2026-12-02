@@ -13,7 +13,7 @@ class WorkerGate:
         self.release = threading.Event()
 
     def stop(self) -> None:
-        assert threading.get_ident() != self.loop_thread, "Akasha work blocked the event loop"
+        assert threading.get_ident() != self.loop_thread, "cable work blocked the event loop"
         self.loop.call_soon_threadsafe(self.entered.set)
         assert self.release.wait(10), "test did not release worker"
 

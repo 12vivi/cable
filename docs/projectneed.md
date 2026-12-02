@@ -164,7 +164,7 @@ Web 聊天页通过现有 HTTP 接口读写会话；Android Shell 拥有服务�
 
 ### WEBUI-003 展示不改变权威状态
 
-Thinking 与工具调用沿共享页面的一条过程轨迹展示；流式消息按同一消息的最新 target 更新，terminal 立即提交。窄屏布局和历史恢复不得修改原始 Message、seq、SessionDB 或 Akasha 学习材料。旧独立 Mobile WebUI 的发布与 OTA 条款由 [0076](decisions/0076-android-shell-retires-legacy-mobile-stack.md) 退役。
+Thinking 与工具调用沿共享页面的一条过程轨迹展示；流式消息按同一消息的最新 target 更新，terminal 立即提交。窄屏布局和历史恢复不得修改原始 Message、seq、SessionDB 或 cable 学习材料。旧独立 Mobile WebUI 的发布与 OTA 条款由 [0076](decisions/0076-android-shell-retires-legacy-mobile-stack.md) 退役。
 
 模型配置提示只在当前会话已知的选择或默认模型不可用、确实需要用户处理时阻止发送。
 模型目录读取、会话切换、页面恢复和后台刷新不参与发送准入；没有显式修改选择时，
@@ -200,7 +200,7 @@ Thinking 与工具调用沿共享页面的一条过程轨迹展示；流式消�
 ### WEBUI-009 聊天导航置顶与展开状态独立
 
 聊天导航可以置顶真实项目和没有 `project` 维度的普通可见会话。`default` 只表示该维度缺失，
-不是一个项目，也不由 Akasha 的全局学习策略决定。具有项目维度的会话即使项目已归档或暂不可读，
+不是一个项目，也不由 cable 的全局学习策略决定。具有项目维度的会话即使项目已归档或暂不可读，
 仍不得单独置顶。
 
 同一 workspace 的置顶偏好由 `cable_clients` 保存为有序的类型与稳定身份引用；不复制标题、
@@ -343,7 +343,7 @@ skills、长期记忆和检索结果必须带来源和信任级别，作为 syst
 请求使用 system 与已保存消息的模型投影（含当前输入与摘要）；派生材料使用独立的
 user-role `<system-reminder>`，不并入用户原话。同一 Input 的相同材料保留首次使用位置；
 新材料在本次请求末尾加入，不为每次工具续接移动已有材料。理由见 [0096](decisions/0096-context-reminders-keep-their-first-position.md)。
-VEDA、SELF/MEMORY、技能目录与常驻指令、渠道规则、固定工具目录留在 system；时间、Akasha 召回和本次后台结果进入提醒。
+VEDA、SELF/MEMORY、技能目录与常驻指令、渠道规则、固定工具目录留在 system；时间、cable 召回和本次后台结果进入提醒。
 提醒不另写独立 Message、不制造用户 Input。每次模型请求固定一份材料，超出完整请求预算明确报错，不能按优先级静默丢弃。
 提醒块身份为实际贡献插件 ID 与局部名称，同一身份重复时报错；priority 升序，仅决定排列，同优先级按插件 ID、名称的 UTF-8 字节升序。
 SELF/MEMORY 低频更新不要求迁出 system，也不承诺其异步发布与 compaction 只产生一次 provider 缓存失效。
@@ -556,15 +556,15 @@ session compaction ledger 的派生 checkpoint，不替代上述记忆状态；�
 `RECENT_CONTEXT.md` 不再创建、读取或注入。模型窗口摘要属于 session compaction ledger 的
 派生 checkpoint，不替代 MEMORY/SELF。
 
-### MEM-009 Akasha 使用固定输入确定性重建
+### MEM-009 cable 使用固定输入确定性重建
 
 `akasha.db` 是唯一的派生 sidecar（旧的 `akasha-v2-index.db` 稀疏索引已退役）。完整重建只读取 `sessions.db/messages`、对应的 `message_embeddings`、固定算法和固定配置，不引入 LLM 重新解释历史，也不重新生成已经存在的 embedding。重建与在线学习共用同一条实现：重建只是在空图上、没有切换上界地重放同一个 `MessageConsumer`，禁止再有第二份重建实现。普通学习样本必须来自完成的 Turn 投影，且 `Session.learning=eligible`、来源被该消费者的配置允许；eligible 不越过来源配置。被中断、失败、Session 禁止学习或明确标为 `effects.post_commit=suppress` 的消息段保留在原始会话中，但不要求 embedding，也不进入显式记忆图。旧消息的 suppress 与历史迁移 provenance 继续只读解释并排除；新的 Session 学习边界不授权改写或重学旧行，也不要求新增启动迁移。Programmatic 的创建时资格见 CTRL-003，普通 Session 的既有默认不变。同一组输入必须得到可复现的图。学习样本缺少固定 embedding 时不学习该 turn，但必须在消费状态里留下明确的跳过记事（含原因），并在重建报告里计数；跳过是持久事实，在线路径不得稍后乱序补学。模型或维度与目标空间不匹配仍然必须 fail-loud。
 
-用户按 SES-003 撤销一组 Message 后，Akasha 必须从剩余固定输入重建 sidecar；source event 的 embedding + staging、source 删除、pending 清理和派生发布由同一管理协调流程串行化，不能在新完成 Turn 已落库但 embedding 尚未持久化时开始 rebuild。重建直接写丢弃用候选文件并在结束时一次原子替换，崩溃只留下可重跑的候选；当前进程若未能重建，则 memory query 和管理读取保持 fail-loud 并显示需要显式重建。
+用户按 SES-003 撤销一组 Message 后，cable 必须从剩余固定输入重建 sidecar；source event 的 embedding + staging、source 删除、pending 清理和派生发布由同一管理协调流程串行化，不能在新完成 Turn 已落库但 embedding 尚未持久化时开始 rebuild。重建直接写丢弃用候选文件并在结束时一次原子替换，崩溃只留下可重跑的候选；当前进程若未能重建，则 memory query 和管理读取保持 fail-loud 并显示需要显式重建。
 
-### MEM-010 Akasha 对同一 Turn 投影建立一个确定性样本
+### MEM-010 cable 对同一 Turn 投影建立一个确定性样本
 
-Akasha 按固定版本的 Turn 投影取得全部 Input 与唯一完成 Output，且为每个参与的非空 user/assistant Message 使用已持久化的固定 embedding，建立一个学习样本。多条 Input 按固定版本的规范化文本连接和向量聚合规则处理；Control、未完成工具和失败开放段只按 Akasha 明确的来源规则处理，不从相邻角色推断归属。在线提交和离线 builder 必须共用相同 Message IDs、规范化文本、向量和 digest 规则。旧数据只能走名称明确的 legacy 兼容路径。
+cable 按固定版本的 Turn 投影取得全部 Input 与唯一完成 Output，且为每个参与的非空 user/assistant Message 使用已持久化的固定 embedding，建立一个学习样本。多条 Input 按固定版本的规范化文本连接和向量聚合规则处理；Control、未完成工具和失败开放段只按 cable 明确的来源规则处理，不从相邻角色推断归属。在线提交和离线 builder 必须共用相同 Message IDs、规范化文本、向量和 digest 规则。旧数据只能走名称明确的 legacy 兼容路径。
 
 自动召回只由用户 Input（`author=user`，经任一渠道进入）触发，判定统一读 `plugins/ledger/contract.py` 的出处一节（见 ADR 0145）；同一输入首次准备后保存并复用实际 Recall，工具续步、system reminder、重试和重启不得重复检索。新的真实用户输入只以该条输入构造召回 cue，不混入同 Turn 的旧输入；聊天卡片按对应输入展示其自动与主动查询。主动调用 `recall_memory` 独立触发检索，并按原调用身份复用结果；后台 Input 不触发自动召回。查询记录只追加，不因复用而改写或删除历史记录。
 
@@ -585,18 +585,18 @@ Markdown 新草稿逐条引用本次可学习的真实 Message ID。用户事实
 来源与 Session 学习资格由消息和学习 owner 决定，模型不能自行声明。压缩仍保留跨来源工作进展；Markdown 从摘要覆盖的原始消息读取事实，不把摘要正文作为用户原话。
 既有草稿与 before-image 恢复协议保留；本规则不授权删除、改写或补造旧条目和历史引用。引用资格检查证明来源存在且合格，不证明模型推断的语义必然正确。
 
-### MEM-013 Akasha 图是按 scope 路由的物化视图
+### MEM-013 cable 图是按 scope 路由的物化视图
 
-`sessions.db/messages` 仍是唯一事实来源；Akasha 的每张图只是日志上的一个物化视图，拥有自己的成员选择与消费进度，不是日志分区。路由由 Akasha 拥有的策略决定：每个 `(维度, 取值)` 一条学习策略 `global | isolated | off` 和独立的 `recall` 开关，缺失即 `global` 与 `true`，与旧行为一致。global 学习进入并召回 default 图；isolated 只在本范围自己的图内学习和召回，多个维度同为 isolated 时按显式偏键合成一张图；off 不写入任何图但仍召回其所属图；任一维度的 `recall=false` 禁止该 Session 的自动和显式召回，记忆工具不能绕过。创建项目的“不使用记忆”对应 `off + recall=false`，不影响聊天记录、会话上下文或 Markdown 档案。`learning=excluded` 仍是 Core 的硬排除，优先于任何策略。
+`sessions.db/messages` 仍是唯一事实来源；cable 的每张图只是日志上的一个物化视图，拥有自己的成员选择与消费进度，不是日志分区。路由由 cable 拥有的策略决定：每个 `(维度, 取值)` 一条学习策略 `global | isolated | off` 和独立的 `recall` 开关，缺失即 `global` 与 `true`，与旧行为一致。global 学习进入并召回 default 图；isolated 只在本范围自己的图内学习和召回，多个维度同为 isolated 时按显式偏键合成一张图；off 不写入任何图但仍召回其所属图；任一维度的 `recall=false` 禁止该 Session 的自动和显式召回，记忆工具不能绕过。创建项目的“不使用记忆”对应 `off + recall=false`，不影响聊天记录、会话上下文或 Markdown 档案。`learning=excluded` 仍是 Core 的硬排除，优先于任何策略。
 
-default 图沿用 `memory/akasha.db`，不迁移已有数据；独立图位于 `memory/akasha-graphs/<规范键摘要>/`，附带记录规范键的 `manifest.json`，embedding 仍按 Message 共享。策略只能在该取值还没有任何 Session 时一次写入；已有 Session 后改变策略需要另行批准的显式重建协议，普通 UI 不提供改写。显式重建逐图执行，每张图各自按 MEM-009 留恢复点并原子替换。
+default 图沿用 `memory/cable.db`，不迁移已有数据；独立图位于 `memory/cable-graphs/<规范键摘要>/`，附带记录规范键的 `manifest.json`，embedding 仍按 Message 共享。策略只能在该取值还没有任何 Session 时一次写入；已有 Session 后改变策略需要另行批准的显式重建协议，普通 UI 不提供改写。显式重建逐图执行，每张图各自按 MEM-009 留恢复点并原子替换。
 
 单张图需要重建或 embedding 空间不匹配时，必须明确报告该图身份和原因，停止该图的学习与召回，其他图继续运行。访问故障图不得回退到全局图；健康图成功不得清除故障图状态。公共 embedding 依赖不可用时，按实际依赖范围报告不可用。未预期异常继续传播，不作为可跳过的图故障。
 
 ### MEM-014 常驻 Markdown 档案超额自动剪枝
 
 MEMORY 的三个用户章节及 SELF 的受管理章节超出配置配额时，Markdown owner 必须让模型按长期价值压缩、合并或舍弃较低价值条目，并恢复到配额内；既有文件超额与本批提炼将导致超额都适用。
-剪枝只解释现有条目，不新增事实，不改标题、其他手写章节、topics、Session 或 Akasha 数据。模型不能凭文件顺序判定矛盾条目的新旧；不确定时优先保留重要约束。
+剪枝只解释现有条目，不新增事实，不改标题、其他手写章节、topics、Session 或 cable 数据。模型不能凭文件顺序判定矛盾条目的新旧；不确定时优先保留重要约束。
 提交使用已验证操作、不可覆盖的写前副本和幂等 receipt，明确区分成功、冲突与失败。非法或不完整结果不写文件；可重试模型或文件故障保留进度并稍后重试。定期整理的时间与数量门槛不得阻止容量自愈。
 本条允许常驻 Markdown 正文物理减少；来源消息和写前副本不因此减少。决定与代价见 [0116](decisions/0116-markdown-budget-pruning.md)。
 
@@ -710,7 +710,7 @@ Controller 强 stop 自己持有的全部 Workload lease，但保留 plugin-data
 
 ### ONB-001 普通插件组合首次配置
 
-首次配置由普通、可卸载的 onboarding 插件组合。业务插件拥有开关、字段、校验和独立设置入口；Core 只提供真实依赖事实与插件自身配置应用端口。步骤按拓扑层级、去重直接依赖数、插件名、步骤名稳定排序；模型和渠道是可注册分组，不是排序权重。内置顺序为模型、渠道、Akasha、Wake；Wake 包含现有主动联系功能，不另立 proactive 插件。
+首次配置由普通、可卸载的 onboarding 插件组合。业务插件拥有开关、字段、校验和独立设置入口；Core 只提供真实依赖事实与插件自身配置应用端口。步骤按拓扑层级、去重直接依赖数、插件名、步骤名稳定排序；模型和渠道是可注册分组，不是排序权重。内置顺序为模型、渠道、cable、Wake；Wake 包含现有主动联系功能，不另立 proactive 插件。
 
 模型连接保留 Codex、OpenCode 与兼容 API 的渐进入口。API 先检测 Provider 目录，再选默认模型；目录不可用时允许明确确认的手动模型。向量模型可以在同一设置页添加和验证。已知能力复用已有目录，未知能力不猜测。
 
@@ -722,7 +722,7 @@ Controller 强 stop 自己持有的全部 Workload lease，但保留 plugin-data
 
 ### OUT-001 Message 先提交，Turn 与送达分别投影
 
-Input 在接纳时追加；模型产生的 ToolCall、ToolResult 和 Output 在各自事实完整后逐条追加。Turn 由 Message 日志按 source 投影得到，输出提交成功后，Akasha、Delivery 或通知失败不得回滚已经提交的 Message。面向 `cable` 的 proactive、`message_push`、schedule fire 和 spawn completion 每条 assistant 也必须先幂等追加到目标 Session，由 SessionDB 分配 `message_id + seq` 并按来源规则标记 `post_commit = suppress`，随后 adapter 只通知客户端。客户端离线或通知失败不得回滚正文。
+Input 在接纳时追加；模型产生的 ToolCall、ToolResult 和 Output 在各自事实完整后逐条追加。Turn 由 Message 日志按 source 投影得到，输出提交成功后，cable、Delivery 或通知失败不得回滚已经提交的 Message。面向 `cable` 的 proactive、`message_push`、schedule fire 和 spawn completion 每条 assistant 也必须先幂等追加到目标 Session，由 SessionDB 分配 `message_id + seq` 并按来源规则标记 `post_commit = suppress`，随后 adapter 只通知客户端。客户端离线或通知失败不得回滚正文。
 
 外部 Channel 的主动消息按 provider 明确送达后投影历史，部分送达和结果不明保持独立状态。Cable 的 Session 提交就是逻辑成功；Web 页面和 Shell 通知只优化即时可见性；历史恢复以 Session 中已提交的 Message 为准。
 
@@ -1040,7 +1040,7 @@ sensor、session、context 和 store 故障不得伪装成“无事件”。deci
 
 失败不自动作废工具调用，也不成为成功学习样本。没有未回执调用的失败前缀可以进入上下文摘要；同来源新 Input 不再强制保留此前失败输入的全文，重试原输入仍保留它。容量或未结算调用导致的确定性失败必须展示放弃出口，未收到工具回执且没有活动回复时显示状态未知。
 
-Session 无论是否可学习，都正常持久化 Input、Control、工具调用及结果、Output 与终态。Akasha 和 Markdown 只有在 Session 为 eligible 且各自来源配置允许时才学习；不为 programmatic 新建逐 Turn suppress scope。历史消息的排除事实仍按 MEM-009 只读处理。Prompt 是否读取既有记忆与 Tool 是否可用分别由 `disabled_prompt_sections` 和 `ToolGrant` 决定，均不由学习资格推断。
+Session 无论是否可学习，都正常持久化 Input、Control、工具调用及结果、Output 与终态。cable 和 Markdown 只有在 Session 为 eligible 且各自来源配置允许时才学习；不为 programmatic 新建逐 Turn suppress scope。历史消息的排除事实仍按 MEM-009 只读处理。Prompt 是否读取既有记忆与 Tool 是否可用分别由 `disabled_prompt_sections` 和 `ToolGrant` 决定，均不由学习资格推断。
 
 验证 CLI 默认 attached，控制连接在 terminal 前关闭时 runtime 必须取消其拥有的 turn 并释放运行实例引用；显式 detached 必须先返回可恢复的 thread/turn handle。系统不再提供候选验证或晋升入口；普通 programmatic 调用可用于测试已安装插件，不因调用目的建立特殊路径。
 

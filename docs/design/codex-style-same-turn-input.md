@@ -40,7 +40,7 @@ provider 返回 tool call 时，先完成整个 tool batch并持久发布工具 
 
 - 正常增加：completed interaction 一次 INSERT `U1..Un,A_final`。
 - 原位更新：本功能不允许。
-- 逻辑失效：不因 interrupt、Akasha 或 context projection 改变。
+- 逻辑失效：不因 interrupt、cable 或 context projection 改变。
 - 物理减少：只按 SES-003 的显式撤销/删除。
 - 恢复证据：seq、message ID、共同 `control_turn_id`、input ordinal 和 terminal 标志。
 
@@ -49,12 +49,12 @@ provider 返回 tool call 时，先完成整个 tool batch并持久发布工具 
 - 只投影从 durable predecessor 恢复的全部 U 和当前 attempt 的初始 U。
 - active attempt 不接收新 U；seal 后释放。它不是真源，不能覆盖 turns 或 messages。
 
-### Akasha sidecar
+### cable sidecar
 
 - 在线事件只在最终 attempt 成功提交时携带全部有序 user message IDs 与 final assistant ID。
 - builder 对新格式按 `control_turn_id` 分组，对 legacy 数据保留严格相邻 pair。
 - 多 U 文本按 ordinal 连接；dense 使用所有非空 user message embedding 的确定性归一化均值。缺失任一必需 embedding 时保持现有 fail-loud audit。
-- interrupted/cancelled/failed attempt 只存在于 `turns`，不成为 Akasha 样本；Akasha 仍是可重建派生状态，不反向修改 SessionDB。
+- interrupted/cancelled/failed attempt 只存在于 `turns`，不成为 cable 样本；cable 仍是可重建派生状态，不反向修改 SessionDB。
 
 ### Session history replay
 
@@ -72,14 +72,14 @@ provider 返回 tool call 时，先完成整个 tool batch并持久发布工具 
 
 ### Interaction 完成后的下一轮
 
-以 `U1 → stop → U2 → stop → U3 → A1` 为例，最终 SessionDB 有四条连续 message，共享一个 `control_turn_id`。下一轮 U4 读取历史时，I1 作为一个逻辑单元展开：模型看到 U1/U2/U3、I1 的 compact summary 与最近工具后缀、以及 A1，然后看到 U4。I1 超出热窗口后，Markdown consolidation 会把其用户 query 和确认事实写入派生记忆，Akasha 可按一个 completed node 召回；SessionDB 的四条权威消息仍保留。
+以 `U1 → stop → U2 → stop → U3 → A1` 为例，最终 SessionDB 有四条连续 message，共享一个 `control_turn_id`。下一轮 U4 读取历史时，I1 作为一个逻辑单元展开：模型看到 U1/U2/U3、I1 的 compact summary 与最近工具后缀、以及 A1，然后看到 U4。I1 超出热窗口后，Markdown consolidation 会把其用户 query 和确认事实写入派生记忆，cable 可按一个 completed node 召回；SessionDB 的四条权威消息仍保留。
 
 ### Proactive
 
-已成功送达的 proactive assistant 没有 user turn，也不生成 Akasha 学习节点；它在 canonical
+已成功送达的 proactive assistant 没有 user turn，也不生成 cable 学习节点；它在 canonical
 history、prompt history、Markdown exact source plan 和 consolidation 边界中作为一个
 独立逻辑单元。用户随后回复 proactive 时，回复 metadata 继续保留引用，新的被动
-interaction 仍按正常 U/A 规则学习。本设计不把 proactive assistant 伪造成 Akasha 的 U 或 A。
+interaction 仍按正常 U/A 规则学习。本设计不把 proactive assistant 伪造成 cable 的 U 或 A。
 
 ## 5. Channel 和 UI
 
@@ -97,7 +97,7 @@ interaction 仍按正常 U/A 规则学习。本设计不把 proactive assistant 
 - source 已 seal：旧 attempt 不再接收输入；terminal 后下一次 `turn/start` 创建新 attempt。
 - tool batch 未闭合：不进入 attempt replay，也不能成为 compaction 切点。
 - completed transcript batch 写入失败：turn 不得声称正式提交，现有错误向 owner 暴露。
-- Akasha 失败：completed transcript 保持，sidecar degraded 并从固定输入重建。
+- cable 失败：completed transcript 保持，sidecar degraded 并从固定输入重建。
 - hard interrupt：沿现有唯一 interrupt owner 结束 attempt，不提交 canonical assistant；下一条 U 由 runtime 根据 durable 前驱续接 interaction。
 - 单个 logical interaction 过大：先压缩旧闭合工具组；如果全部 U anchor 或最近不可拆后缀本身超过 provider 硬边界，明确失败。这是已接受风险，不能通过拆 U、删工具证据或伪造摘要规避。
 
@@ -108,11 +108,11 @@ interaction 仍按正常 U/A 规则学习。本设计不把 proactive assistant 
 - persistence：关闭重开 SQLite，核对 turn items、completed message batch、只追加 write set 和 seq。
 - replay：`max_messages` 或 consolidation index 落在 U2/U3/A 时仍从同一 turn 的 U1 开始投影。
 - compaction：两次中断留下的闭合工具组可以被压缩；摘要输入同时包含 U1/U2/U3，最近组保持原文，最终 persisted cut 不超过聚合后的完整 tool chain。
-- proactive：主动 assistant 独占一个历史单元，不进入 Akasha；相邻被动 interaction 保持独立。
+- proactive：主动 assistant 独占一个历史单元，不进入 cable；相邻被动 interaction 保持独立。
 - channel：中止 attempt 不发送 assistant outbound；后续消息的新 attempt 最终只发送一次 A。
 - Mobile：验证 idle 显示 send，active 空草稿和 active 有草稿都显示 stop，stopping 显示 pending stop；active 时快捷键和 native send 同样被拒绝。
 - Mobile recovery：验证维护重启后 SessionDB 已终态但 durable inbox 缺失终态时，resume 在 `sync.completed` 前补发关闭信号；非 completed 的 `already_terminal` 能清掉精确匹配的 Room streaming 投影和 stop 意图；completed history 按 `control_turn_id` 迁移 canonical identity；`turn_not_active`、`stale_turn` 和普通协议错误不能误清理。
-- Akasha：`U1,U2,U3,A` 在线与离线得到一个相同 turn；legacy pair 不回归。
+- cable：`U1,U2,U3,A` 在线与离线得到一个相同 turn；legacy pair 不回归。
 - known-bad：邻接配对、seal 后仍接收、第二 inbound 重复发送 final A、工具批次中途注入。
 - known-bad：active `turn/start` 被隐式 steer、按物理 message 数裁掉 U1、consolidation 游标落在 multi-U turn 内、attempt replay 永远不可压缩。
 
@@ -127,10 +127,10 @@ consumer_scope:
   - passive channels and interrupt-only programmatic control
   - shared Mobile WebUI
   - SessionDB prompt replay
-  - Akasha online and offline builders
+  - cable online and offline builders
 runtime_patch: required
 runtime_patch_reason: "只有 core 拥有 active turn、provider/tool 安全边界、terminal seal 和 transcript commit；客户端实现会复制并猜测权威状态。"
-authoritative_state_owner: "ConversationRuntime owns admission and seal; SessionStore owns turn checkpoints and transcript; Akasha owns derived projection."
+authoritative_state_owner: "ConversationRuntime owns admission and seal; SessionStore owns turn checkpoints and transcript; cable owns derived projection."
 client_only_alternative: "rejected"
 invariants:
   - STI-001
@@ -167,7 +167,7 @@ forbidden_paths:
 allowed_effects:
   - isolated SQLite fixture writes
   - isolated frontend build
-  - isolated Akasha rebuild
+  - isolated cable rebuild
 forbidden_effects:
   - update or delete existing messages
   - publish, deploy or restart formal services
@@ -175,7 +175,7 @@ forbidden_effects:
 validation:
   - focused unit and semantic tests
   - SQLite close/reopen write-set checks
-  - Akasha online/offline equivalence
+  - cable online/offline equivalence
   - shared WebUI build
   - isolated change-impact Gate
 rollback: "Restore /tmp/akasic-codex-turn-input-backup.aSq3Tx and revert code consumers; never delete newly appended messages."

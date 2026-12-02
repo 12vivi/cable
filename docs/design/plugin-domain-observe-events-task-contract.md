@@ -30,7 +30,7 @@ settled domain fact
 
 | 事实 | Key | Core owner | 当前生产入口 |
 |---|---|---|---|
-| `RetrievalCompleted` | `memory.retrieval.completed` | `agent/turn_events/observe.py` | Akasha 检索 owner 直接 observe |
+| `RetrievalCompleted` | `memory.retrieval.completed` | `agent/turn_events/observe.py` | cable 检索 owner 直接 observe |
 | `MemoryWritten` | `memory.written` | `agent/turn_events/observe.py` | 当前无生产者；只保留结构合同 |
 
 payload 使用 `core.memory.events.RetrievalCompleted` 和 `core.memory.events.MemoryWritten`；
@@ -46,7 +46,7 @@ payload 使用 `core.memory.events.RetrievalCompleted` 和 `core.memory.events.M
 
 ## 3. Retrieval 事实
 
-Akasha 插件在 MemoryEngine 成功返回后从同一
+cable 插件在 MemoryEngine 成功返回后从同一
 `MemoryQueryResult` 形成 `RetrievalCompleted`：
 
 - `rewritten_query`、`aux_queries`、`hyde_hypotheses` 和 `route_decision` 只从

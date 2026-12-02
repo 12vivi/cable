@@ -8,11 +8,11 @@
 ## 背景
 
 Ledger 消息已有 `author` 与 `source` 两列，但“这句话是不是用户说的”由各插件自己判断：
-Akasha 召回、Akasha 检查面板、Markdown 记忆、Content 的 `is_user_input`、前端九处 `author === "user"`、
+cable 召回、cable 检查面板、Markdown 记忆、Content 的 `is_user_input`、前端九处 `author === "user"`、
 fleet 中 status_commands 与 proactive_feedback 各写一份，迁移历史的 `history.provenance` 规则也复制了多份。
 迁移历史里用户的输入因为作者不是 `user`，在界面上不能编辑、重试，也不算回合起点。
 
-学习 lane 的默认值 `("conversation", "programmatic", "legacy-unattributed")` 也在 Akasha 与 Markdown 记忆里各写一份；
+学习 lane 的默认值 `("conversation", "programmatic", "legacy-unattributed")` 也在 cable 与 Markdown 记忆里各写一份；
 Wake 的“近期对话”又写了第三种列表。
 
 Wake 还保留了自己的外层分阶段驱动：每阶段固定工具、阶段 Input、只许内部程序调用的决策工具。
@@ -45,7 +45,7 @@ Telegram、QQ、飞书等渠道经 `CHANNELS` 注册、路由到对话来源，�
 真正需要区分的是“外部经渠道进入”与“插件自己产生”，前者是 `user`，后者是插件名。
 
 迁移历史（`legacy-unattributed` / `legacy-attribution-unknown`）在读取时按保全的 `history.provenance.role` 派生主体；
-存储行一律不改写，Akasha 的来源摘要与已学习样本保持原身份。
+存储行一律不改写，cable 的来源摘要与已学习样本保持原身份。
 
 ### 2. 读取方只调用一处判定
 
@@ -60,7 +60,7 @@ Telegram、QQ、飞书等渠道经 `CHANNELS` 注册、路由到对话来源，�
 
 同一判定决定“学什么”与“交给模型看什么”：
 
-- Akasha 学习文本只取用户输入与模型回答；对话 lane 里插件自动写入的输入（goal、scheduler 等）留在回合里，但不成为问答文本。
+- cable 学习文本只取用户输入与模型回答；对话 lane 里插件自动写入的输入（goal、scheduler 等）留在回合里，但不成为问答文本。
 - compaction 的原文行带 `actor`；摘要与 Markdown 记忆的提示词只说“actor=user 才是用户原话”，模型不再自己解析作者或迁移出处。
 
 ### 3. 自动来源共用中心循环
@@ -88,4 +88,4 @@ Wake 不再拥有私有阶段驱动。筛选、调查、分享写成内置 skill
 ## 验收
 
 隔离实例真实发消息：对话与程序调用输入仍为用户输入并可编辑、重试；
-Wake 一轮跑完筛选到分享，会话仍是新建的内部会话；Akasha 召回在对话与程序调用中照常触发。
+Wake 一轮跑完筛选到分享，会话仍是新建的内部会话；cable 召回在对话与程序调用中照常触发。

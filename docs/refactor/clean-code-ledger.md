@@ -37,7 +37,7 @@
 - 删除对象（19 个生产文件）：
   - `plugins/cable_clients/` 旧上传死链路：`plugins/cable_clients/attachments.py` 整文件、`services.py` `AttachmentStorePort`、`web_chat.py` 的 `_attachments` / `bind_attachment_store` / `_upload_result` / `upload_roots` / `has_media` / `_media_paths` 与非 artifact 上传 fallback、`chat_api.py` 的 `/api/chat/media` 路由与 `_can_read_media`、`channel.py` 的 `_upload_store`（Web 上传与读取早已全面走 Core `ARTIFACT_IMPORT` / `ARTIFACT_READ` 与 `/api/chat/artifacts/{artifact_id}`，旧路径裸读链路已无任何真实消费者）；
   - `plugins/akasha/domain/diffusion.py` `IndexedMaxHeap`（#347 将 `residual_push` 切换为 `heapq` 惰性堆 + C 扩展后遗留的 88 行旧索引堆实现，全仓零消费者）；
-  - `plugins/akasha/config.py` `load_akasha_config` 及随之闲置的 `tomllib` import（Akasha 配置已统一走 `PLUGIN_CONFIG.load(ctx, Settings)` + `Settings.settings()`，独立 TOML 文件加载器已无任何消费者）；
+  - `plugins/akasha/config.py` `load_akasha_config` 及随之闲置的 `tomllib` import（cable 配置已统一走 `PLUGIN_CONFIG.load(ctx, Settings)` + `Settings.settings()`，独立 TOML 文件加载器已无任何消费者）；
   - `plugins/channels/contract.py` `channel_config_revision`、`_canonical_channel_config_value`、`ChannelRuntimeAdapter` 及闲置的 `hashlib`、`date`、`time` import（Channel 配置指纹现由 `agent/plugins/config_updates.py` 统一计算，生命周期方法已在 `WebNativeChannelAdapter` 等各自实现内闭环）；
   - `plugins/turn_projection/contract.py` `set_post_commit_effect`、`suppresses_post_commit` 及闲置的 `MutableMapping` import（Turn 后置效果现作为 `Message` 元数据随 `append` 一次性封入，只读 `post_commit_effect()` 为唯一消费者入口）；
   - `plugins/models/store.py` `ModelsStore.record_first_token`（首字耗时现由 `plugins/models/state.py` 在流式生成中内存计时并在 `finish_call(..., first_token_ms=...)` 一次性写入 SQLite，不再在流式首 token 触发单独的 SQLite 写事务）；
@@ -638,12 +638,12 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 迁移/持久化/运行 workspace 变化：`none`；未修改 migration、数据库、正式 workspace、服务、外部网络、外部发送、generation/snapshot/lease/event、schema、manifest 或 Git refs。执行前备份：`/tmp/cable-less-is-more-pr27-backup-1784758748/`；回滚点为本 PR 单提交 revert。
 - 残余风险：历史 checkpoint 可能保留旧 wrapper 文本，但 current canonical source、调用面与外部 plugin cache 没有 consumer；若未来 PersonaMem 需要把 persona profile 注入 runtime，应在 benchmark owner 中设计显式参数与语义合同，不恢复无效转发层。
 
-## 2026-07-23 less-is-more PR28：删除 Akasha core 中四个不可达 DB helper
+## 2026-07-23 less-is-more PR28：删除 cable core 中四个不可达 DB helper
 
 ### `PR28` `refactor(akasha): remove dead core database helpers`
 
 - base：PR27 committed HEAD `e229001bdf9983e07410cf6dbcdad7343baab7aa`，分支 `refactor/less-is-more-pr28-remove-dead-akasha-core-helpers`。
-- allowed_paths：`plugins/akasha/core.py` 仅删除 `message_id_to_key_from_db`、`open_source_db`、`get_turn_context`、`load_state` 四个 exact-zero 顶层函数；本账本；`capability_owner`：Akasha active engine/store/replay 的核心算法与读取 owner。未修改 active `engine._affected_turn_keys`/`_load_turn_card`、`replay._turn_messages`、`AkashaStore.list_nodes`/`load_edges_with_meta`/`_load_graph_cache`、共享 `sqlite3`/`turn_key`/`deserialize_f32` imports、SQL、embedding/cache、错误处理、schema、migration、manifest、tests 或 canonical 外部仓库。
+- allowed_paths：`plugins/akasha/core.py` 仅删除 `message_id_to_key_from_db`、`open_source_db`、`get_turn_context`、`load_state` 四个 exact-zero 顶层函数；本账本；`capability_owner`：cable active engine/store/replay 的核心算法与读取 owner。未修改 active `engine._affected_turn_keys`/`_load_turn_card`、`replay._turn_messages`、`AkashaStore.list_nodes`/`load_edges_with_meta`/`_load_graph_cache`、共享 `sqlite3`/`turn_key`/`deserialize_f32` imports、SQL、embedding/cache、错误处理、schema、migration、manifest、tests 或 canonical 外部仓库。
 - 历史与不可达性：四个 helper 在首次引入 `6310c87e` 后的 Git 历史中只保留定义，`git log -S` 与初始提交源码核对未发现生产 caller。当前 PR27 worktree 的 CodeGraph、AST call/attribute/import scan、精确文本/动态 `getattr`/export/reflection scan 仅命中待删定义；`engine.py`、`store.py`、`replay.py` 的 active owner 使用各自现有读取路径。只读扫描 `/mnt/data/coding/akasha`（当前有维护者未提交改动）及 `/home/huashen/.cable-plugin/cache` 未发现四个名称的 consumer；缓存中无对应 enabled plugin owner。
 - 语义与错误边界：这些函数分别是旧 message-id 反查（含未命中时返回原 ID 的降级）、sqlite-vec 源库开启、展示用 user/assistant 文本裁切和旧 sidecar 全量状态读取；当前没有调用者、导出或反射 owner，因此删除不会改变 active turn identity、replay card、节点/边加载、向量反序列化、SQL/write set、错误传播或持久化结果。`change_type: refactor`，`semantic_delta: none`；不删除仍被 `engine/store/replay` 使用的共享数据库和算法 helper，不新增 fallback、try/except、兼容层、absence oracle 或 mock success 路径。
 - 范围与计量：删除 `plugins/akasha/core.py` 107 个物理行、97 个非空非注释行；按 `scripts/measure_production_sloc.py`，删除前 source-set digest `b4ac1af9d07d23f933ef471f8bfad26befa8db18834faa0b78bfe758f2a159eb`、文件数 `378`、Python SLOC `77,525`、`plugins` SLOC `17,229`、total production SLOC `85,976`；删除后 digest `8dc2e7c38387a8ae910ea75a87765c5ab8b525627e263aab93095b894d3e4a86`、文件数 `378`、Python SLOC `77,432`、`plugins` SLOC `17,136`、total `85,883`；production 净减少 `93` SLOC。无测试源码变更。
@@ -948,25 +948,25 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - Redis 式 God file 判断：保留 `agent/tools/recall_memory.py`；intent canonicalization 与 `RecallMemoryTool` 构造 `MemoryQuery` 同属工具边界，删除 helper 并把 immutable table 放在模块顶部降低热路径分配和跨函数跳转，不拆文件。
 - 残余风险与回滚点：只读 map 的构造从调用期提前到 import 期；若以后 intent 协议新增值，必须同时修改 `MemoryQueryIntent` 与此 canonical table。提交后可用单提交 revert `perf(recall): reuse read-only intent map` 回滚。
 
-## 2026-07-24 less-is-more PR50：内联 Akasha message parser 私有别名
+## 2026-07-24 less-is-more PR50：内联 cable message parser 私有别名
 
 ### `PR50` `refactor(akasha): inline message parser alias`
 
 - base：PR49 committed HEAD `782ae3fd85f452539319bd008c1261453ff99dfc`，分支 `perf/less-is-more-pr49-reuse-readonly-intent-map`；本 PR 分支 `refactor/less-is-more-pr50-inline-akasha-message-parser`，唯一 writer 为本任务 agent。
 - allowed_paths：`plugins/akasha/engine.py` 的 `_parse_message_id` 唯一 caller 与私有 helper、本账本；`capability_owner`：`AkashaMemoryEngine.undo_by_message_sources` 的 message ID → affected turn key 映射。未修改测试、oracle、`_parse_turn_key`、`_possible_turn_keys`、store、schema、migration、NOW、projectneed 或正式 runtime workspace。
-- 历史与消费者：`6310c87e` 在接入 Akasha 引擎时直接把 `_parse_message_id` 建成 `_parse_turn_key(message_id)` 的无状态转发，此后没有独立语义演进。同模块已在 undo 删除、turn card 回源和 batch load 路径直接使用 `_parse_turn_key`；全仓精确 consumer、export/re-export、动态属性/import 与已安装 plugin cache 扫描确认旧 helper 只有一处静态 caller，没有外部 seam。
+- 历史与消费者：`6310c87e` 在接入 cable 引擎时直接把 `_parse_message_id` 建成 `_parse_turn_key(message_id)` 的无状态转发，此后没有独立语义演进。同模块已在 undo 删除、turn card 回源和 batch load 路径直接使用 `_parse_turn_key`；全仓精确 consumer、export/re-export、动态属性/import 与已安装 plugin cache 扫描确认旧 helper 只有一处静态 caller，没有外部 seam。
 - 语义与错误边界：`change_type: refactor`，`semantic_delta: none`。caller 在相同循环位置直接执行同一 module-global `_parse_turn_key(message_id)` lookup；参数求值次数、global parser lookup 次数、tuple/`None` 返回对象、无分隔符和非整数 suffix 的 `None` 分类保持不变。`undo_by_message_sources` 已先用 `str(item).strip()` 把输入规范化为普通 `str`，因此 parser 不接收带自定义 `rpartition` 的 `str` subclass。唯一诊断差异是恶意 monkeypatch 让 canonical parser 抛错时，traceback 少一个已删除的 alias frame；异常对象、类型、参数、cause/context 与传播时机不变。
 - 持久化与 write set：`none`。affected turn key 集合保持相同，`delete_items_batch`、query state、`message_embeddings`、内存 nodes/edges/cache 的调用条件、参数、顺序和 dry-run 行为均未修改；没有数据库、文件、事件、网络、服务或外部发送变化。
 - 性能、注释与 God file：仅减少 uncached undo fallback 的一次 Python 私有 helper 跳转，不做端到端性能宣称。删除的 helper 没有 docstring、约束或 workaround 注释；保留 affected-turn、undo 与 parser owner 的现有注释。`engine.py` 内的 undo、turn-key 解析与相邻 key 推导属于同一高内聚状态映射，删除别名比拆分文件更少跨文件跳转，符合 Redis 式 God file 原则。
 - baseline：source-set digest `7c1e257cc42facb2dd9a7190d0ab665a46d9b2fcd3a1536f90ffaa33851d016d`，文件数 `378`，Python SLOC `77,310`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,102`，total production SLOC `85,761`。
 - candidate：source-set digest `162b04642ed2734a0b2a7c9b8a1e51a51e74a3632995a13f85a3b677478386f0`，文件数 `378`，Python SLOC `77,308`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,100`，total production SLOC `85,759`；production 净减少 `2` SLOC，系列相对 PR0 累计净减少 `1,781` SLOC。
 - parity：一次性 base/candidate 脚本覆盖 uncached 合法 ID、多冒号 session key、非法 suffix、相邻删除 ID 与 cached mapping 五组输入，结果逐项相同；module-global spy 确认 parser 参数与调用次数相同；`str` subclass 经 undo 边界规范化后的结果和 `__str__` 调用次数相同；异常注入确认对象身份、类型和参数相同，traceback 仅移除 `_parse_message_id` frame。脚本未提交。
-- 测试与静态验证：既有 Akasha undo 定向测试 `1 passed`，完整 `tests/test_akasha_plugin.py` 为 `65 passed`；未修改、新增或删除测试。目标文件 `compileall` 通过，Pyright `0 errors, 0 warnings`；migration append-only 脚本与 `tests/test_migration_append_only.py`（`5 passed`）通过；生产源码、测试、SDK、plugin consumer/export/dynamic scan 除本账本历史记录外零残留，installed plugin cache 旧 symbol 扫描零残留，production SLOC 和 `git diff --check` 通过。
+- 测试与静态验证：既有 cable undo 定向测试 `1 passed`，完整 `tests/test_akasha_plugin.py` 为 `65 passed`；未修改、新增或删除测试。目标文件 `compileall` 通过，Pyright `0 errors, 0 warnings`；migration append-only 脚本与 `tests/test_migration_append_only.py`（`5 passed`）通过；生产源码、测试、SDK、plugin consumer/export/dynamic scan 除本账本历史记录外零残留，installed plugin cache 旧 symbol 扫描零残留，production SLOC 和 `git diff --check` 通过。
 - Gate：已在 committed HEAD 对 PR49 base `782ae3fd85f452539319bd008c1261453ff99dfc` 运行公开 Gate，7 个场景全部通过；private contract 状态为 `pending_maintainer`，不把运行后的 report/source/plan digest 回填到账本以避免 source 自引用。
 - 备份与回滚：执行前备份为 `/tmp/cable-less-is-more-backups/pr50/engine.py.base-782ae3fd`（SHA-256 `1e6b40c25fe8e1ef514b612785d866efd69a6c0ec43877362d6e2ece109f2b6f`）与 `/tmp/cable-less-is-more-backups/pr50/clean-code-ledger.md.base-782ae3fd`（SHA-256 `4ff24e3f939af69944f853639b6e4bd55e4fa56c4fc7c725d17d6de58edf4773`）；Gate 对账前账本备份为 `/tmp/cable-less-is-more-backups/pr50/clean-code-ledger.md.pre-final-gate-06a2b9e6`（SHA-256 `751182d9af315cc6f4cfd900bd269ecffb622082e2b1ce057ba96c64d54b9890`）。提交后可用单提交 revert `refactor(akasha): inline message parser alias` 回滚。
 - 残余风险：若未来 `_parse_message_id` 需要独立输入协议、审计或错误转换，应在真实 owner 边界重新引入有职责的函数；不能仅为保留额外 traceback frame 恢复纯转发别名。
 
-## 2026-07-24 less-is-more PR51：内联 Akasha reinforce boost 私有别名
+## 2026-07-24 less-is-more PR51：内联 cable reinforce boost 私有别名
 
 ### `PR51` `refactor(akasha): inline reinforce boost alias`
 
@@ -976,16 +976,16 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 输入与纯计算边界：`change_type: refactor`，`semantic_delta: none`。正常 owner `_BuildTurnCommittedModule` 把 `extra` 构造成普通 `dict`，把 `tool_chain_raw` 构造成 `copy.deepcopy` 后的 `list[dict]`；canonical 函数只解析这两个 payload、计算 extra/tool-chain boost 的 `max` 并返回结果，不读取或写入数据库、文件、事件、网络或运行时状态。契约外的 `None`、JSON string、坏 JSON 与非目标 tool call 仍由同一 canonical 函数按原规则处理，没有新增或删除 fallback。
 - 求值与错误边界：caller 在相同位置直接调用 `_reinforce_boost_from_payload(event.extra, event.tool_chain_raw)`；两个字段仍按从左到右顺序各求值一次，参数对象身份、位置、canonical 调用次数和返回对象身份保持不变。异常对象、类型、参数、cause、context 与传播时机保持不变；唯一诊断差异是异常 traceback 少一个已删除的 `_reinforce_boost_for_turn` frame。
 - 持久化与 write set：boost 仍在 message/embedding sidecar 写入和 message index 重建之后、`_pending_by_session.pop` 之前计算；`current_key and pending is not None` 提交条件不变。传入 `_reinforced_activation_items` 与 `_activation_edge_updates` 的 boost、`upsert_edges`、内存 edge 更新、previous activation cluster、activation events 及其顺序和参数均不变；没有 INSERT、UPDATE、DELETE、文件写入、事件、外部发送或服务状态差异。
-- 性能、注释与 God file：仅移除 committed-turn 路径的一次 Python 私有转发调用，不宣称端到端性能收益。删除的 helper 没有 docstring、约束或 workaround 注释；caller 上方关于 tool-chain/extra 来源和 live/replay 一致性的现有注释完整保留。`engine.py` 继续集中拥有 Akasha ingest、图更新和持久化阶段；删除无职责别名减少同一高内聚 God file 内的跳转，不为行数目标拆文件。
+- 性能、注释与 God file：仅移除 committed-turn 路径的一次 Python 私有转发调用，不宣称端到端性能收益。删除的 helper 没有 docstring、约束或 workaround 注释；caller 上方关于 tool-chain/extra 来源和 live/replay 一致性的现有注释完整保留。`engine.py` 继续集中拥有 cable ingest、图更新和持久化阶段；删除无职责别名减少同一高内聚 God file 内的跳转，不为行数目标拆文件。
 - baseline：source-set digest `162b04642ed2734a0b2a7c9b8a1e51a51e74a3632995a13f85a3b677478386f0`，文件数 `378`，Python SLOC `77,308`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,100`，total production SLOC `85,759`。
 - candidate：source-set digest `a13e92ccf141b9f0ab668898913ade7b7db0b6042b04484e2fc723cceb9e3b22`，文件数 `378`，Python SLOC `77,303`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,095`，total production SLOC `85,754`；production 净减少 `5` SLOC，系列相对 PR0 累计净减少 `1,786` SLOC。
 - parity：一次性 base/candidate 脚本覆盖 `extra` 的 `None`、dict 与 JSON string，`tool_chain` 的 list 与 JSON string，共 `16` 组组合；规范化结果 digest 为 `3529c0952394b39e3bd2959cf3152696a6f7238d73ae329f18800048ea754e32`。module-global spy 确认参数对象身份、求值顺序、调用次数和返回对象身份相同；异常注入确认异常对象、类型、参数、cause/context 相同，traceback 仅移除 wrapper frame。脚本未提交。
-- 测试与静态验证：三项 Akasha 定向回归 `3 passed`，完整 `tests/test_akasha_plugin.py` 为 `65 passed`；未修改、新增或删除测试。目标文件 `compileall` 通过，目标 Pyright `0 errors, 0 warnings`；migration append-only 脚本与 `tests/test_migration_append_only.py`（`5 passed`）通过；consumer/export/dynamic/cache scan、production SLOC 计量和 `git diff --check` 通过。
+- 测试与静态验证：三项 cable 定向回归 `3 passed`，完整 `tests/test_akasha_plugin.py` 为 `65 passed`；未修改、新增或删除测试。目标文件 `compileall` 通过，目标 Pyright `0 errors, 0 warnings`；migration append-only 脚本与 `tests/test_migration_append_only.py`（`5 passed`）通过；consumer/export/dynamic/cache scan、production SLOC 计量和 `git diff --check` 通过。
 - Gate：已在 committed HEAD 对 PR50 base `b2c0bf3d4f125e981c1da029ddfbf6f600be3c72` 运行公开 Gate，7 个场景全部通过；private contract 状态为 `pending_maintainer`，不把运行后的 report/source/plan digest 回填到账本以避免 source 自引用。
 - 备份与回滚：执行前备份为 `/tmp/cable-less-is-more-backups/pr51/engine.py.base-b2c0bf3d`（SHA-256 `6aa57f36da2a0482aaa8a2151f50b045fbe8e899a12bc641a980cba230a4df11`）与 `/tmp/cable-less-is-more-backups/pr51/clean-code-ledger.md.base-b2c0bf3d`（SHA-256 `9f95cd330cbfbeafbf8f6fd4eb05ae31b3622505974f68f3bd749a90bd92228b`）；Gate 对账前账本备份为 `/tmp/cable-less-is-more-backups/pr51/clean-code-ledger.md.pre-final-gate-287c65c4`（SHA-256 `88c09d7d43060b44f548399401cc6abfe955431af3e07d27d02642e6c1324b2a`）。提交后可用单提交 revert `refactor(akasha): inline reinforce boost alias` 回滚。
 - 残余风险：若未来 committed-turn boost 需要独立输入协议、审计或错误转换，应在真实 owner 边界重新引入有职责的函数；不能仅为保留额外 traceback frame 恢复纯转发别名。
 
-## 2026-07-24 less-is-more PR53：内联 Akasha replay query preview 私有别名
+## 2026-07-24 less-is-more PR53：内联 cable replay query preview 私有别名
 
 ### `PR53` `refactor(akasha): inline replay preview alias`
 
@@ -999,12 +999,12 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - baseline：source-set digest `92fe8f346580f3416f8635a7145fb8f5d2229ebd35f2a11fbbe33becfebba019`，文件数 `378`，Python SLOC `77,301`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,095`，total production SLOC `85,752`。
 - candidate：格式化后的 caller expression 为 `2` 个 production SLOC，替代原 caller 的 `1` 行并删除 helper 的 `2` 行；source-set digest `fe85be21772a637d35c30bdd834426c8cbe9ac1687791d0f6acbdba6c1ec9123`，文件数 `378`，Python SLOC `77,300`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,094`，total production SLOC `85,751`；production 真净减少 `1` SLOC，系列相对 PR0 累计净减少 `1,789` SLOC。
 - parity：一次性脚本从 exact base AST 提取 `_preview_text_block`，从 candidate AST 提取 `text_block_preview` keyword RHS；覆盖空串、短串、尾部空白、恰好/超过 500 字符、Unicode 与换行边界，并用 probe 覆盖 slice、`rstrip`、`len`、add 的操作轨迹和逐阶段异常。结果、类型、调用轨迹、异常对象身份及 cause/context 逐项相同，规范化 digest 为 `8979bb0c431bf5b8254047139f99cac8c0723b17e674f9b35a893e03b606fce5`，过滤函数框架指令后的 bytecode opcode/arg 序列相同；脚本未提交。
-- 测试与静态验证：完整 `tests/test_akasha_plugin.py` 为 `65 passed`，与 production SLOC、migration append-only 合并回归为 `79 passed`；真实临时 Akasha DB 测试覆盖 query log 写入与读取。未修改、新增或删除测试。目标源码与直接测试 `compileall` 通过；目标 Pyright candidate/base 均为 `0 errors, 2 warnings`（相同的 NumPy unknown-type 既有诊断）；migration append-only 脚本、consumer/export/dynamic/cache scan、production SLOC 计量和 `git diff --check` 通过。
+- 测试与静态验证：完整 `tests/test_akasha_plugin.py` 为 `65 passed`，与 production SLOC、migration append-only 合并回归为 `79 passed`；真实临时 cable DB 测试覆盖 query log 写入与读取。未修改、新增或删除测试。目标源码与直接测试 `compileall` 通过；目标 Pyright candidate/base 均为 `0 errors, 2 warnings`（相同的 NumPy unknown-type 既有诊断）；migration append-only 脚本、consumer/export/dynamic/cache scan、production SLOC 计量和 `git diff --check` 通过。
 - Gate：已在 committed HEAD 对 PR52 base `a6a47b6b8d1ae2cc14aa56ec3a7865a286b12539` 运行公开 Gate，7 个场景全部通过；private contract 状态为 `pending_maintainer`，不把运行后的 report/source/plan digest 回填到账本以避免 source 自引用。
 - 备份与回滚：执行前备份为 `/tmp/cable-less-is-more-backups/pr53/replay.py.base-a6a47b6b`（SHA-256 `a69cef18a3a81de054a66e1df1261a0cc105c178489292f7939eff0a54a2120c`）与 `/tmp/cable-less-is-more-backups/pr53/clean-code-ledger.md.base-a6a47b6b`（SHA-256 `a15374b5c62f6addb25054a2dc2a119c9b25ff3c1e8282a4b249dbd994dd9c4b`）；Gate 对账前账本备份为 `/tmp/cable-less-is-more-backups/pr53/clean-code-ledger.md.pre-final-gate-7d65b41d`（SHA-256 `fa69b520d351c05978b9b2a083ed3d1015abc5c9c7a4cb690bbb53f7ef00e9fe`）。提交后可用单提交 revert `refactor(akasha): inline replay preview alias` 回滚。
 - 残余风险：若以后 replay preview 需要独立复用、不同长度策略、审计或错误转换，应在 query-log payload owner 边界重新引入有职责的函数；不能仅为保留额外 traceback frame 恢复纯转发别名。
 
-## 2026-07-24 less-is-more PR54：删除 Akasha 已迁移的 candidate façade
+## 2026-07-24 less-is-more PR54：删除 cable 已迁移的 candidate façade
 
 ### `PR54` `refactor(akasha): remove dead candidate wrapper`
 
@@ -1013,16 +1013,16 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 收敛扫描：对 exact base 的全部 tracked Python 建立 AST consumer 索引，筛出 production roots 中模块级私有函数、单条 `return`/表达式函数体且全仓只有一次 `Name` load 的候选，再逐项核对 direct/callback 使用、`await` 边界、global lookup、动态属性/import、export/re-export、monkeypatch、字符串引用和已安装插件 cache。49 个结构候选中，serialization/validation/policy helper 有明确 owner，default/callback factory 保留 callable identity，active wrapper 内联会改变 lookup/求值次序；`_divider` 属于 setup wizard 同一输出原语族，`_live_buffer_len` 内联会改变第二次字典读取相对第一次 `len` 的次序，因此均保留。唯一成立项是生产已无调用的 `_compute_candidates`。
 - 历史与消费者：`b467c699` 已把 engine 的两个生产 caller 从 `_compute_candidates` 迁到 `_compute_candidates_from_snapshot`，旧 façade 此后只剩 `tests/test_akasha_plugin.py` 的单个 import/call。exact-base 全仓生产、测试、SDK、private runtime、动态引用与 `/home/huashen/.cable-plugin/cache` 扫描确认没有第二消费者；candidate 中 `_compute_candidates` 与 `_core_compute_candidates` 均为零命中。删除的是 repo 内消费者已完成迁移的私有符号，不改变生产 capability 或兼容边界。
 - 测试归属：保留原 `8` 个 candidates、`30` 个 seeds、空 suppressed 断言，只把测试输入封装为 `AkashaActivationSnapshot` 并调用 engine 生产仍在使用的 `_compute_candidates_from_snapshot`；没有删测试，也没有绕过 engine 的 `_core_config` 适配。snapshot 的 `nodes` 与 base 相同，`edges`/`fan` 同为空；base 的 `edges_by_src=None`、`edges_meta=None` 与 candidate 的空映射在无边输入上都生成全零 cross matrix，空 message maps 不参与该 wrapper 的 core 调用，其余参数逐项相同。
-- 行为、诊断与持久化：`change_type: refactor`，`semantic_delta: none`。被删 façade 没有生产 caller，因此生产返回、异常、global lookup、await/call 顺序、traceback、日志、指标、事件、网络与持久 write set 均无变化；测试只在临时目录创建 Akasha DB。正式 workspace write set 为 `none`。
+- 行为、诊断与持久化：`change_type: refactor`，`semantic_delta: none`。被删 façade 没有生产 caller，因此生产返回、异常、global lookup、await/call 顺序、traceback、日志、指标、事件、网络与持久 write set 均无变化；测试只在临时目录创建 cable DB。正式 workspace write set 为 `none`。
 - baseline：source-set digest `fe85be21772a637d35c30bdd834426c8cbe9ac1687791d0f6acbdba6c1ec9123`，文件数 `378`，Python SLOC `77,300`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,094`，total production SLOC `85,751`。
 - candidate：source-set digest `55484f631c932b823437cf86040a021a7cb060af6a15e239dba99e45f8994edf`，文件数 `378`，Python SLOC `77,268`，TypeScript/TSX SLOC `8,451`，plugins SLOC `17,062`，total production SLOC `85,719`；production 真净减少 `32` SLOC，系列相对 PR0 累计净减少 `1,821` SLOC。
-- parity：一次性脚本分别从 exact base `da0846c9` 调用 `_compute_candidates`、从 candidate 调用 `_compute_candidates_from_snapshot`，使用同一真实临时 Akasha DB 构造 30 个节点，并规范化全部 candidates、suppressed 与 `ActivationTrace`。两侧返回全字段相同：`8` 个 candidates、`0` 个 suppressed、`seed_count=30`、`pool_count=30`，结果 digest 为 `e6db1b41b2a8de95547b28e8c0b16a39f86b9d2d6b1df71f035c8c289c1e0a68`；脚本未提交。
+- parity：一次性脚本分别从 exact base `da0846c9` 调用 `_compute_candidates`、从 candidate 调用 `_compute_candidates_from_snapshot`，使用同一真实临时 cable DB 构造 30 个节点，并规范化全部 candidates、suppressed 与 `ActivationTrace`。两侧返回全字段相同：`8` 个 candidates、`0` 个 suppressed、`seed_count=30`、`pool_count=30`，结果 digest 为 `e6db1b41b2a8de95547b28e8c0b16a39f86b9d2d6b1df71f035c8c289c1e0a68`；脚本未提交。
 - 测试与静态验证：完整 `tests/test_akasha_plugin.py` 为 `65 passed`，与 production SLOC、migration append-only 合并回归为 `79 passed`；目标源码与直接测试 `compileall` 通过，target Pyright candidate/base 均为 `0 errors, 0 warnings`，consumer/export/dynamic/private/cache scan、production SLOC 计量和 `git diff --check` 通过。首次使用系统 `pytest` 因缺少 `apscheduler` 在加载 `conftest` 时失败，改用仓库现有 `.venv` 后上述回归通过。
 - Gate：已在 committed HEAD 对 PR53 base `da0846c9e4f7f17776901f02d0c90a486e2c95f6` 运行公开 Gate，7 个场景全部通过；private contract 状态为 `pending_maintainer`，不把运行后的 report/source/plan digest 回填到账本以避免 source 自引用。
 - 备份与回滚：执行前备份为 `/tmp/cable-less-is-more-backups/pr54/engine.py.base-da0846c9`（SHA-256 `2993c16275cb45ab003c5472d2e16bf5cba2a55723455d7afb32aa12841c592e`）、`/tmp/cable-less-is-more-backups/pr54/test_akasha_plugin.py.base-da0846c9`（SHA-256 `c5213904223f8cec9d11379e8c2ebcd41b74915da46eb38704495e845b0b5e2e`）与 `/tmp/cable-less-is-more-backups/pr54/clean-code-ledger.md.base-da0846c9`（SHA-256 `74bdf3291341259b26f86bd6b7c4b7f6e090ccf1cfebd4db76c2eac417749cd8`）；Gate 对账前账本备份为 `/tmp/cable-less-is-more-backups/pr54/clean-code-ledger.md.pre-final-gate-dfb66020`（SHA-256 `2d540d8b72d80efea1c55524692e4635460afc4009a036fde2474f7f63a3cce2`）。提交后可用单提交 revert `refactor(akasha): remove dead candidate wrapper` 回滚。
 - 残余风险：若未来 engine 需要接受拆散的 nodes/edges/fan 参数，应从真实生产需求新增公开或私有边界并补消费者测试；不能仅为保留已无调用的旧 façade 恢复双入口。
 
-## 2026-07-24 less-is-more PR55：删除 Akasha replay 的测试专用 turn loader
+## 2026-07-24 less-is-more PR55：删除 cable replay 的测试专用 turn loader
 
 ### `PR55` `refactor(akasha): remove dead replay turn loader`
 
@@ -1095,12 +1095,12 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 备份与回滚：执行前备份为 `/tmp/cable-less-is-more-backups/pr58/skill_links.py.base-ebe2a70e`（SHA-256 `96f0da0e699ead1b9b2f4f9e9abfa85a794c7aa258af31e8b1264b3c4f52cd7b`）与 `/tmp/cable-less-is-more-backups/pr58/clean-code-ledger.md.base-ebe2a70e`（SHA-256 `d48c9afe22a1131ce63ca04056f4570b7723fb96b67a985584296ce0aad97382`）；主审对账前账本备份为 `/tmp/cable-less-is-more-backups/pr58/clean-code-ledger.md.pre-final-gate-9f34e576`（SHA-256 `a27854726ea8473ffc2b369b8138f6b417c6a8e19c26b02fab2b5a4344000957`）。提交后可用单提交 revert `refactor(plugins): remove dead skill manifest key` 回滚。
 - 残余风险：若未来重新引入 manifest policy，必须由插件声明 owner、generation readiness 与明确迁移重新建立行为和测试；不能仅恢复当前无人读取的字符串参数。
 
-## 2026-07-24 less-is-more PR59：删除 Akasha 图快照死 wrapper
+## 2026-07-24 less-is-more PR59：删除 cable 图快照死 wrapper
 
 ### `PR59` `refactor(akasha): remove dead graph snapshot wrapper`
 
 - base：exact base `a63a113cf9f0ccc4fe5ba7f9359e40966aeb40af`（PR58 final HEAD）；本 PR 分支 `refactor/less-is-more-pr59-luna-candidate`，唯一 writer 为本任务 agent。
-- allowed_paths：`plugins/akasha/engine.py` 与本账本。`capability_owner`：`AkashaMemoryEngine` 继续拥有图缓存初始化、锁内快照复制和按时间可见性过滤；本次只删除未被任何 consumer 读取的私有 wrapper，不修改 Akasha core 算法、dashboard 派生快照、sessions.db、akasha.db、plugin-data、正式 workspace 或测试 oracle。
+- allowed_paths：`plugins/akasha/engine.py` 与本账本。`capability_owner`：`AkashaMemoryEngine` 继续拥有图缓存初始化、锁内快照复制和按时间可见性过滤；本次只删除未被任何 consumer 读取的私有 wrapper，不修改 cable core 算法、dashboard 派生快照、sessions.db、akasha.db、plugin-data、正式 workspace 或测试 oracle。
 - 历史与消费者：`6310c87e` 初始引入 `_graph_snapshot()`；后续 `3b456e7b` 引入带时间过滤的 `_graph_snapshot_at()`，`9f0faeee` 将可达路径统一为 `_graph_snapshot_at()` → `_graph_snapshot_locked()`，但旧 wrapper 仍只保留定义。exact-base 的 production、tests、文档字符串、动态字符串/`getattr`/`inspect`、`__all__`/导出入口和 `/home/huashen/.cable`、`.cable-plugin`、workspace plugin-data 中的 Python/JSON/TOML cache 扫描均未发现 `_graph_snapshot` 的读取；真实 consumer 只有 `_retrieve()` 调用 `_graph_snapshot_at()`，直接测试也调用 `_graph_snapshot_at()`。
 - 实现与求值顺序：删除 `plugins/akasha/engine.py` 原 `829-832` 的注释和 `_graph_snapshot()` 定义。删除项不可达，因此不跳过任何可达函数、属性、锁、转换或可能失败的表达式；可达 `_retrieve()`、`_graph_snapshot_at()`、`_ensure_graph_cache()` 和 `_graph_snapshot_locked()` 的调用顺序与实现保持不变。
 - 不变量、错误与副作用：`AkashaMemoryEngine` 仍拥有 `_graph_lock`、缓存字段、snapshot copy、未来时间节点过滤、embedding 合并、edge 过滤和 `_fan_counts`/`_edges_by_src` 重建；正常与损坏缓存的异常对象、cause/context、日志、数据库读取、状态更新、持久化 write set、网络、事件、消息和外部发送均不变。内部私有契约保持 fail-fast/fail-loud，未新增 fallback、异常捕获、兼容层或动态分派。
@@ -1336,7 +1336,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 性能变化：SQL 次数不变，正常读取增加常数级类型与长度比较，不宣称提速。
 - 测试新增：空 embedding 写入拒绝且无缓存残留；空 BLOB 和维度/字节不一致覆盖 get/list/list_until。
 - 测试删除及原因：无。
-- 验证结果：Akasha/replay 相关 `84 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
+- 验证结果：cable/replay 相关 `84 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
 - 残余风险：已有损坏 cache 会阻止 replay，需删除或重建对应缓存；这是避免错误 cache hit 的预期行为。
 
 ### `943820ee` `refactor(runtime): 收紧回合副作用契约`
@@ -1397,7 +1397,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `bba83b52` `perf(akasha): 合并批量删除事务`
 
-- 范围：Akasha sidecar 节点/关联边批量物理删除和存储回归测试。
+- 范围：cable sidecar 节点/关联边批量物理删除和存储回归测试。
 - 历史依据：PR #65 的 sidecar 存储边界；PR #66 的快速路径一致性；PR #67/#68 的 scheduler/read-only 隔离与 live/replay parity 均未触及。
 - 原问题：批量接口逐项获取锁并提交事务，200 项产生 200 次 COMMIT；中途失败还会留下部分删除结果。
 - 为什么这样修改：用一次锁和一次 SQLite 事务包住逐 ID `executemany`；不构造无界 `IN (...)`，避免 dashboard 批量输入触发 SQLite 参数上限。
@@ -1453,7 +1453,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `3f4e2645` `fix(akasha): 暴露 dashboard 配置错误`
 
-- 范围：Akasha dashboard 注册时的插件配置来源与损坏配置回归。
+- 范围：cable dashboard 注册时的插件配置来源与损坏配置回归。
 - 历史依据：PR #93 的 snapshot freshness/旧坐标复用；PR #105 的 candidate 初始化/回滚边界。
 - 原问题：dashboard 忽略 runtime 传入的真实 `plugin_dir`，并捕获所有配置加载异常后退回默认配置，可能连接或创建错误 sidecar。
 - 为什么这样修改：直接从 canonical plugin_dir 调用统一配置加载器；配置不存在仍由加载器使用默认值，配置存在但 TOML 损坏/不可读则阻止注册。
@@ -1462,7 +1462,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 性能变化：删除一层 helper 和异常分支，无性能声明。
 - 测试新增：真实非法 TOML 在 dashboard 注册时传播 `TOMLDecodeError`。
 - 测试删除及原因：无。
-- 验证结果：Akasha/dashboard 相关 `38 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
+- 验证结果：cable/dashboard 相关 `38 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
 - 残余风险：配置字段的数值转换仍有历史默认策略，需要按字段契约另行审计。
 
 ### `f45b899e` `fix(proactive): 暴露上下文组装故障`
@@ -1495,7 +1495,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `e6187d6f` `fix(akasha): 拒绝非法显式配置值`
 
-- 范围：Akasha 配置字符串/整数/浮点解析及真实 TOML 参数化测试。
+- 范围：cable 配置字符串/整数/浮点解析及真实 TOML 参数化测试。
 - 历史依据：统一 `load_akasha_config` 被 candidate 初始化、replay、dashboard 和诊断命令共同使用，是唯一 schema owner。
 - 原问题：显式非法值被静默替换为默认值，且 `bool` 会因 Python 是 `int` 子类而可能穿透数字判断。
 - 为什么这样修改：文件或字段缺失才使用默认；合法整数、浮点和历史数字字符串继续支持；显式错误携带字段名失败。
@@ -1504,7 +1504,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 性能变化：仅初始化解析路径，无性能声明。
 - 测试新增：默认/合法数字字符串，以及上述显式错误类型；特别覆盖 int/float 字段的 bool 与容器。
 - 测试删除及原因：无。
-- 验证结果：配置定向 `8 passed`、Akasha+fast replay parity `46 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
+- 验证结果：配置定向 `8 passed`、cable+fast replay parity `46 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
 - 残余风险：字段领域范围未在本提交新增限制；需要先从算法和历史配置证明范围，避免武断裁剪能力。
 
 ### `94e9ac6a` `fix(akasha): 对齐来源引用失败语义`
@@ -1518,7 +1518,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 性能变化：同阶线性解析，删除重复实现，无性能声明。
 - 测试新增：构造损坏内部 card，断言 JSON 错误传播且 query log 总数仍为零。
 - 测试删除及原因：无。
-- 验证结果：Akasha+fast replay parity `50 passed`；pyright `0 errors` 且无新增 warning；`git diff --check` 通过。
+- 验证结果：cable+fast replay parity `50 passed`；pyright `0 errors` 且无新增 warning；`git diff --check` 通过。
 - 残余风险：source_ref 仍是 JSON 字符串内部表示；若未来开放外部构造，应升级为 typed 字段而不是下游重复校验。
 
 ### `54da202c` `fix(scheduler): reject corrupt persisted jobs`
@@ -1537,7 +1537,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `9b11ec4b` `fix(akasha): 暴露空节点向量损坏`
 
-- 范围：Akasha sidecar 节点反序列化与损坏 DB 测试。
+- 范围：cable sidecar 节点反序列化与损坏 DB 测试。
 - 历史依据：PR #65/#66 的 sidecar/dense 图与 live/replay parity；上游 MessageEmbeddingStore 已拥有非空向量写契约。
 - 原问题：空 embedding BLOB 节点被 list/get 静默当作不存在，使节点、边、fan 和诊断计数分叉。
 - 为什么这样修改：sidecar DB 可来自旧版本或手工修改；读取边界没有正确修复动作，应携带节点 key 失败。
@@ -1546,7 +1546,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 性能变化：删除 list comprehension 的 None 过滤，非性能提交。
 - 测试新增：真实写入节点后把 BLOB 改为空，断言 list_nodes 以节点 key 报错。
 - 测试删除及原因：无。
-- 验证结果：Akasha+fast replay parity `51 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
+- 验证结果：cable+fast replay parity `51 passed`；pyright `0 errors, 0 warnings`；`git diff --check` 通过。
 - 残余风险：已有空向量节点会阻止整图加载，需重建 sidecar；这是避免错图运行的预期 fail-stop。
 
 ### `badc79c1` `fix(proactive): 暴露记忆优化失败`
@@ -1579,7 +1579,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `94534191` `fix(akasha): 对齐只读来源引用契约`
 
-- 范围：Akasha source_ref JSON-list 统一解析和 read-only query 回归。
+- 范围：cable source_ref JSON-list 统一解析和 read-only query 回归。
 - 历史依据：PR #66 的 live/replay parity；PR #67 的 read-only 查询不得写 activation/query log。
 - 原问题：stateful query log 已 fail-loud，但 read-only record 构造仍把损坏 JSON 或非数组归为空 evidence，形成模式间失败语义分叉。
 - 为什么这样修改：`_source_refs()` 与 `_source_ref_ids()` 共用唯一 JSON-list parser；内部生成契约违反时直接失败。
@@ -1588,7 +1588,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 - 性能变化：删除重复解析分支，无性能声明。
 - 测试新增：同一 read-only request 先验证合法结果，再注入非数组 source_ref，断言失败且两次均 `update_state=False`、无状态写入。
 - 测试删除及原因：无。
-- 验证结果：Akasha+fast replay parity `51 passed`；pyright `0 errors` 且无新增 warning；`git diff --check` 通过。
+- 验证结果：cable+fast replay parity `51 passed`；pyright `0 errors` 且无新增 warning；`git diff --check` 通过。
 - 残余风险：历史 sidecar/query log 若含坏 source_ref 会显式失败，需要迁移或重建；这是避免空证据假成功的预期行为。
 
 ## 集成检查点
@@ -1721,7 +1721,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `92c7addd` `fix(akasha): 串行化图快照轮询`
 
-- 范围：Akasha graph panel 快照轮询与 disposer。
+- 范围：cable graph panel 快照轮询与 disposer。
 - 原问题：请求慢于 5 秒轮询周期时会无限重叠，旧响应还可能晚到并覆盖新结果。
 - 为什么这样修改：每个 panel 最多一个 in-flight 请求；完成后恢复轮询；dispose 后不再应用结果。
 - 不变量与拥有层：panel 拥有轮询并发；后端 snapshot version 与增量坐标协议未改。
@@ -2126,15 +2126,15 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 
 ### `902f6f44` `fix(akasha): harden runtime sidecar ownership`
 
-- 范围：Akasha engine 的历史图缓存、dashboard 图读取器、图快照 sidecar、诊断 JSON 和事件订阅生命周期。
+- 范围：cable engine 的历史图缓存、dashboard 图读取器、图快照 sidecar、诊断 JSON 和事件订阅生命周期。
 - 原问题：历史 query 每次通过 `MessageEmbeddingStore.list_until` 扫描 8,920 条缓存并回查 messages；dashboard 每次轮询重扫完整图签名；后台 snapshot 失败、损坏 JSON/BLOB、短 embedding batch 和 orphan cache 可被空结果或部分写入掩盖；engine 订阅未随 closeables 释放。
 - 为什么这样修改：启动边界一次加载 message embedding 的 turn key 与 timestamp，query 在同一 graph lock 快照上做内存 cutoff；以 dashboard store connection 的 `PRAGMA data_version` 驱动签名 cache；所有 sidecar/embedding/diagnostic 边界 fail-loud；创建者持有 subscription 和 rebuild thread。
 - 不变量与拥有层：sessions.db 仍拥有消息事实与时间；engine 拥有其内存 cache、dense index 和订阅；graph reader 拥有 rebuild thread 与签名 cache；snapshot loader 拥有 JSON/BLOB 边界。情景补全/增量、full-context、scope、候选排序、threshold、图节点/边语义和 dashboard API 不变。
-- 能力变化：合法召回与图输出保持；损坏 sidecar、orphan embedding 和 provider 短 batch 立即失败且不产生部分 cache；hot reload 不遗留旧 Akasha handler；dashboard close 时先等待 reader，再关闭 store。
+- 能力变化：合法召回与图输出保持；损坏 sidecar、orphan embedding 和 provider 短 batch 立即失败且不产生部分 cache；hot reload 不遗留旧 cable handler；dashboard close 时先等待 reader，再关闭 store。
 - 性能变化：live 8,920 条 embedding 的历史 cutoff 由约 `425.1 ms/query` SQL 路径降为约 `0.463 ms/query` 内存过滤；无外部 DB commit 时图签名不再重复扫描 4,439 节点和 153,354 边。首次 cache 加载和发生 commit 后的一次签名扫描保留。
 - 测试新增：同锁 snapshot/timestamp、orphan cache、短 embedding batch、signature cache 与外部 commit invalidation、rebuild failure、closeable 逆序、损坏 snapshot/诊断 JSON、event subscription close。
 - 测试删除及原因：无。
-- 验证结果：主线独立 Akasha `56 passed`，全量 `1732 passed`，修改生产文件 pyright `0 errors, 0 warnings`，`git diff --check` 通过；live DB/snapshot 只读完整性与签名相符。
+- 验证结果：主线独立 cable `56 passed`，全量 `1732 passed`，修改生产文件 pyright `0 errors, 0 warnings`，`git diff --check` 通过；live DB/snapshot 只读完整性与签名相符。
 - 残余风险：完整 embedding cache 仍是 engine 启动成本；外部 graph commit 后仍必须做一次真实 signature scan，这是正确性成本，不用 TTL 或近似值替代。
 
 ### `44e974c5` `fix(default-memory): close facade resources explicitly`
@@ -2581,27 +2581,27 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
 ### PR 检查点：初始化矩阵、资源所有权与真实插件验收
 
 - 范围：fresh init、memory engine 与 proactive 组合、IPC 端点、主任务取消、内置 memory 配置所有权、插件 doctor、CLI help/inspect，以及 Fitbit、飞书外部插件的运行缓存。
-- 原问题：主任务被取消时会再次取消子任务并打断其 `finally`；默认 `/tmp/cable.sock` 会让多 workspace 争用；内置 memory 配置写在源码目录；`--help` 会误启动服务；`--inspect-modules` 漏关 memory runtime；干净环境缺 `networkx`；Akasha 首次导入会暴露 `jieba` 的第三方弃用告警；doctor 会把未选中的 default-memory drift skill 误判为缺失。
+- 原问题：主任务被取消时会再次取消子任务并打断其 `finally`；默认 `/tmp/cable.sock` 会让多 workspace 争用；内置 memory 配置写在源码目录；`--help` 会误启动服务；`--inspect-modules` 漏关 memory runtime；干净环境缺 `networkx`；cable 首次导入会暴露 `jieba` 的第三方弃用告警；doctor 会把未选中的 default-memory drift skill 误判为缺失。
 - 为什么这样修改：由 workspace 稳定派生 IPC；由 AppRuntime、inspect 命令和各插件分别关闭自己创建的资源；内置插件配置迁移到 `~/.cable-plugin/data/*-builtin`；只隔离第三方库的精确已知告警，导入错误仍直接失败；doctor 根据真实 memory 配置判断链接是否应存在。
 - 不变量与拥有层：Config 负责结构化配置，workspace 负责实例级 IPC，memory 插件数据目录负责可写配置，runtime owner 负责关闭连接和任务；测试 fake 必须补齐 schema 已保证的 `channels.socket`，生产路径不增加 `getattr` 或默认值兜底。
 - 能力变化：不同 workspace 可并行启动；SIGTERM 会等待插件任务完成收尾；源码目录只读安装可正常创建 memory 配置；CLI help 不再产生服务副作用；inspect 不再泄漏 SQLite；合法 memory/proactive 组合行为不变。
 - 性能变化：正常请求、召回和主动判断热路径没有新增 I/O 或模型调用；仅取消和关闭路径增加必要等待，不声明端到端提速。
 - 外部插件：Fitbit `57ae832` 删除无引用且无法解析的 `monitor/fitbit-swagger.json`，canonical 仓库已推送并重装；飞书 `d66c0e0`、`a2701ea` 修正 SDK loop 停止、主动关闭噪声和未取 task 异常，已推送并重装。旧 Fitbit workspace 文件删除前备份到 `~/.cable/workspace/backups/fitbit-corrupt-swagger-20260713/`。
-- 测试新增：3 种 memory 状态乘 3 种 proactive 状态的 9 组 core 矩阵，以及 default/Akasha 乘 3 种 proactive 状态的 6 组完整 start/stop 矩阵；另覆盖 workspace IPC、help 无副作用、取消收尾、配置迁移、doctor active policy 和 inspect 清理。测试删除及原因：无。
+- 测试新增：3 种 memory 状态乘 3 种 proactive 状态的 9 组 core 矩阵，以及 default/cable 乘 3 种 proactive 状态的 6 组完整 start/stop 矩阵；另覆盖 workspace IPC、help 无副作用、取消收尾、配置迁移、doctor active policy 和 inspect 清理。测试删除及原因：无。
 - 真实验收：用户配置下 24 个插件加载，Calendar、Feed、Fitbit、Steam 四个 MCP 完成连接，wake source 实际读到 `alerts/content/context`，全部 channel 启动；SIGTERM 后 MCP、Fitbit monitor、飞书线程和 IPC 全部退出。隔离 HOME 下真实执行 `main.py init`，仅两个内置 memory 插件启动并干净退出。
 - 验证结果：主仓库 `.venv/bin/pytest tests/ -q -W error` 为 `1936 passed in 28.99s`；`pip check` 无损坏依赖；修改范围 pyright 为 `0 errors`，其中 doctor/main 为 `0 errors, 0 warnings`。全量修改文件仍显示 308 条历史动态配置与 runtime unknown-type warning，本批不以 `Any` 或 ignore 掩盖。
 - 残余风险：daynight_gate 是用户显式 disabled，doctor 的 degraded 属预期策略状态；动态配置解析和 AppRuntime 若要清零历史 pyright warning，需要单独收窄边界，不能在本次启动修复中扩大为全文件类型重写。
 
-### PR 检查点：默认记忆、Akasha、Wake 与外置 MCP 行为契约
+### PR 检查点：默认记忆、cable、Wake 与外置 MCP 行为契约
 
-- 范围：默认记忆显式写入作用域、上下文探针失败判定、default/Wake 主动沙盒、Akasha 真实多轮召回，以及 Feed、Calendar、Fitbit 的主仓库 MCP client 协议。
+- 范围：默认记忆显式写入作用域、上下文探针失败判定、default/Wake 主动沙盒、cable 真实多轮召回，以及 Feed、Calendar、Fitbit 的主仓库 MCP client 协议。
 - 原问题：显式 `memorize` 没有持久化 channel/chat scope，导致同作用域的 answer/interest 查询看不到刚写入的记忆；上下文探针会把通用错误回复记成成功；主动沙盒硬编码 `default` lifecycle，不能证明 Wake 真正工作；Feed 首次后台刷新会阻塞已有缓存读取。
 - 为什么这样修改：作用域由 memory engine 写入 owner 一次持久化；探针识别主流程的明确失败回复并 fail-loud；沙盒显式选择 lifecycle，并以真实 Feed MCP、WebFetch、消息编排和 ACK 验收；Feed 刷新继续后台执行，缓存读取不等待整轮网络轮询。
 - 不变量与拥有层：MemoryScope 由 memory engine 转换为持久化字段；Context Probe 只判断运行失败，不替代语义评分；Wake reservoir 拥有消费状态，Feed 只把明确反馈写入 `interest_ok`；MCP client 继续拥有 structured content 协议校验。
 - 能力变化：显式偏好可被同会话 answer 查询立即召回；运行时错误不再形成假绿报告；Wake 的 `scratchpad → 正文抓取 → share_content → message_push → ACK` 可重复验收；Feed 刷新期间仍可读取旧缓存。
 - 性能变化：Feed MCP 启动不再把缓存读取阻塞到所有订阅轮询完成；默认记忆仅增加两个已有 scope 字段的持久化，无额外模型调用。
 - 外部插件：Feed canonical 仓库提交 `5c86997`，已推送、重装，并确认运行缓存 commit 与 canonical 一致。
-- 真实验收：默认主动链完成 content、Drift 与兴趣反馈；Wake 完成正文抓取、主动发送、session 持久化和消费 ACK，且 `interest_ok` 保持 `NULL`；Akasha 全新 workspace 两轮会话从“喝茶不加糖”准确召回“不加糖”，生成 2 个节点、2 条边、3 条 query log 和 1 条 activation event；Feed、Calendar、Fitbit 均通过主仓库 MCP client 调用真实插件进程，Fitbit sleep context 返回 12 字段对象。
+- 真实验收：默认主动链完成 content、Drift 与兴趣反馈；Wake 完成正文抓取、主动发送、session 持久化和消费 ACK，且 `interest_ok` 保持 `NULL`；cable 全新 workspace 两轮会话从“喝茶不加糖”准确召回“不加糖”，生成 2 个节点、2 条边、3 条 query log 和 1 条 activation event；Feed、Calendar、Fitbit 均通过主仓库 MCP client 调用真实插件进程，Fitbit sleep context 返回 12 字段对象。
 - 测试新增：Context Probe 失败回复、默认记忆 scope、fresh init memory/proactive 矩阵和稳定场景文件。测试删除及原因：无。
 - 验证结果：主仓库 `.venv/bin/pytest -q -W error tests/` 为 `1938 passed in 29.21s`；default 与 Wake Docker 主动行为沙盒均通过；修改后的 default memory engine Pyright 为 `0 errors`。
 
@@ -2915,7 +2915,7 @@ SLOC 是有内容的源码行：Python 使用 AST 标出完整 docstring 表达�
   - compaction 的运行时实现和身份 owner 已迁到 `plugins/compaction/` 与 `compaction_migration_v1.py`；已注册 Yoyo migration 的旧 import path 是 append-only 执行 ABI，后续修复中保留 11 行转发模块，不属于 v2 插件 ABI。
 - 删除依据：上述表面分别只有定义/自递归/导出或一个测试读取；Core、Gate、外部插件源码和 active v3 artifact 没有真实消费者。`ModelCatalogUnavailable` 虽为同对象别名，但仍被 bootstrap、mobile、web 的可观察错误边界使用，保留；命令 aliases 是现行命令输入合同，也保留。
 - 误删回退：混合回归发现 `1d478f2d` 曾移除 `agent/supervisor.py` 对 `_cleanup_boot_processes`、`_pid_exists` 的必要模块导入，导致 5 个 Guardian/重启回归失败；恢复两个 import 后 `tests/test_agent_restart.py` 精确 5 passed（`49fab44f`）。本轮没有用 skip 掩盖失败；失败测试留下的两个临时 `guardian_gateway.py` 子进程已按精确 PID 清理，正常服务未触碰。
-- 保护边界：保留 active v3 插件中的 v2 data bridge/migration（Calendar、Feed、Fitbit、Proactive Feedback、Steam、Emotion）、`workbench.panels.v2` 当前 UI slot、Akasha v2 算法命名、持久化旧字段别名、Wake 私有历史迁移和 readiness redirect 安全边界；它们不是 v2 plugin ABI，删除条件另由数据迁移/合同拥有。
+- 保护边界：保留 active v3 插件中的 v2 data bridge/migration（Calendar、Feed、Fitbit、Proactive Feedback、Steam、Emotion）、`workbench.panels.v2` 当前 UI slot、cable v2 算法命名、持久化旧字段别名、Wake 私有历史迁移和 readiness redirect 安全边界；它们不是 v2 plugin ABI，删除条件另由数据迁移/合同拥有。
 - 验证：MCP host `19 passed, 1 deselected`（跳过既有缺少 `endpoint_ports` 的 duplicate-generation fixture）；`tests/test_plugin_composition_tool_catalog.py tests/test_subagent_v3_runtime.py` `25 passed`；background job/generation `45 passed`；compaction/migration `37 passed`；Guardian/restart 精确回归 `5 passed`；`compileall` 和 `git diff --check` 通过。已删除 Gate 文件无当前 CI/Gate 悬挂引用。
 - 未完成验证：全 Docker/大 Gate 未运行以保护本机资源；all-plugin Manager smoke 已进入 v3 MCP runtime，但因本机临时环境缺少 hua-home Steam MCP 配置/依赖而失败，不能记作全插件通过；MCP duplicate fixture 的原始失败与固定 formal port 的既有环境问题仍单独记录，不归因于本轮删除。
 - 回滚：按独立提交 revert；本轮 source/test/doc 修改前备份分别位于 `/mnt/data/akasic-agent-backups/pr525-mcp-observation-diagnostics-before-20260901/`、`/mnt/data/akasic-agent-backups/pr525-materialized-mcp-alias-before-20260901/`、`/mnt/data/akasic-agent-backups/pr525-tool-registry-context-facade-before-20260901/`、`/mnt/data/akasic-agent-backups/pr525-background-retry-alias-before-20260901/`、`/mnt/data/akasic-agent-backups/pr525-context-compaction-compat-before-20260901/` 和 `/mnt/data/akasic-agent-backups/pr525-supervisor-imports-before-20260901/`。

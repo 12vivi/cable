@@ -1,4 +1,4 @@
-# 0137 · Akasha 检查点原地增量发布，随时钟变化的派生列不入库
+# 0137 · cable 检查点原地增量发布，随时钟变化的派生列不入库
 
 - 状态：accepted / implemented for review
 - 日期：2026-10-29

@@ -5,7 +5,7 @@
 - base：`51f50ad58be41106def8fb30662f1ceb6ecc563d`
 - change_type：architecture + approved semantic delta
 - capability_owner：`compaction` plugin、`markdown-memory` plugin、Session owner 的窄原子端口
-- consumer_scope：provider 请求、Session ledger、Prompt、Wake、Subagent、QQ、Mobile inspection、Dashboard、Akasha
+- consumer_scope：provider 请求、Session ledger、Prompt、Wake、Subagent、QQ、Mobile inspection、Dashboard、cable
 - runtime_patch：需要；补充来源无关 provider request seam、Session compaction port 与精确 workspace file grant
 - client_only_alternative：无；权威 checkpoint 与 Markdown 文件都在 runtime workspace
 
@@ -80,7 +80,7 @@ review head 之后时重跑对应 Review。
 - Markdown：同 source_ref 重放 no-op，异内容 fail-loud，MEMORY/SELF 独立失败，写前 backup，
   原子替换 crash point，旧非空 PENDING 一次迁移；旧 v3 receipt 不重放，新 v4 receipt 才进入
   direct profile 投影。
-- 消费者：P01～P09 每项都有行为断言；Akasha recall 与 Markdown ordered prompt 是两个正交能力。
+- 消费者：P01～P09 每项都有行为断言；cable recall 与 Markdown ordered prompt 是两个正交能力。
 
 ## 6. 验证结果
 

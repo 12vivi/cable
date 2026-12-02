@@ -439,7 +439,7 @@ cache/<marketplace>/<plugin>/
 ### 14.2 可见性与记忆
 
 1. S1 新增的 tool 与 Skill 只在 `runtime=latest` 可见；T/S0 与 C/S0 不可见。
-2. V 能 recall 已有记忆；V 的内容不进入 Memory2、Markdown consolidation 或 Akasha。
+2. V 能 recall 已有记忆；V 的内容不进入 Memory2、Markdown consolidation 或 cable。
 3. V 的 messages、tool items、final response 和 terminal status 可从 SessionDB/control 重新读取。
 4. `--persist-memory` 只在显式创建时改变 policy，非法组合在边界失败。
 

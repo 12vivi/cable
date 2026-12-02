@@ -18,7 +18,7 @@ INTERACTION_UNDO ──► latest completed interaction fence
      │                 SessionStore transaction
      │                 backup + transcript + embedding
      │                         │
-     ├── Akasha ──────────────► source gate + deterministic rebuild
+     ├── cable ──────────────► source gate + deterministic rebuild
      │
      └── Default Memory ──────► pending receipt ─► idempotent undo ─► completed
                                               └─ Core restart replay
@@ -33,7 +33,7 @@ INTERACTION_UNDO ──► latest completed interaction fence
    同一事务提交。
 3. Default Memory 的 `interaction_memory_reconciliations` receipt 与 source 删除同一事务创建。
    memory undo 成功后才标 completed；失败保留 pending，启动时在插件 command admission 前重放。
-4. Akasha 继续由 `delete_interaction_source()` 封住 source event、删除 canonical source 并重建 sidecar；
+4. cable 继续由 `delete_interaction_source()` 封住 source event、删除 canonical source 并重建 sidecar；
    崩溃后按既有 source/index/memory identity mismatch 收敛，不复制第二套 journal。
 5. candidate Root 只取得 topology-only service；任何调用在读取 Session 或创建 backup 前 fail-loud。
 6. caller cancellation 不能截断已经开始的删除/记忆收敛；临界任务完成后才恢复

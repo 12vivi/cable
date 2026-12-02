@@ -25,7 +25,7 @@ module 激活、递归 cleanup、通用错误面和 paper token。Core 不拥有
 Cable 顶栏、页面导航、当前 route 和浏览器 history。`conversation-ui`、`workbench-ui`、`runtime-ui`
 与 `models` 分别注入 `shell.pages.v1`；导航和页面 renderer 是同一个 entry 的两个投影。
 
-`workbench-ui` 声明 `workbench.panels.v2`。Akasha、Wake 以及外置 Dashboard 面板插件通过同一个
+`workbench-ui` 声明 `workbench.panels.v2`。cable、Wake 以及外置 Dashboard 面板插件通过同一个
 Web module ABI 注入该 mount，不再由 Dashboard 扫目录或依赖 `CableDashboard` global。
 `models` 声明 `models.connection-types.v1`；Codex、OpenCode Go 和 OpenAI-compatible 各自在自己的
 普通插件 artifact 中同时发布 driver 与连接 UI。新增 Provider 或面板只增加插件，不修改 Core、
@@ -79,12 +79,12 @@ generation、权限继承或领域状态。服务端 API 仍由原领域 owner �
   在最后一个面板迁完后删除。
 - 内置与外置插件必须走同一 loader、candidate、catalog、mount 和 cleanup 路径。
 - “知识与运行”由 `runtime-ui` 普通插件保留；移除该插件只移除对应页面，不删除底层能力或持久数据。
-- 迁移以插件化前页面为视觉和交互金标准；只有旧模型页的 Akasha 独立配置块按产品决定移除。
+- 迁移以插件化前页面为视觉和交互金标准；只有旧模型页的 cable 独立配置块按产品决定移除。
 - Onboarding 以后可以作为普通页面或临时流程注入，不是本次实现前置条件。
 
 ## 修订（2026-10-10）：退役工作台
 
-删除 `workbench-ui` 插件与 `workbench.panels.v2` 合同；Akasha、Wake 的 Web 入口只保留设置分节，
+删除 `workbench-ui` 插件与 `workbench.panels.v2` 合同；cable、Wake 的 Web 入口只保留设置分节，
 后端只读观测接口不变。默认分发清单移除 `workbench-ui`，安装器按退役处理已选插件，不删除数据。
 
 扩展点保留在挂载树上：`shell.pages.v1`（顶层页面）、`conversation.tools.v2`（对话右侧工具区，[0121](0121-conversation-workbench-tabs.md) 起替代 v1）、

@@ -15,13 +15,13 @@ const require = createRequire(import.meta.url);
 const repoRoot = resolve(here, "..", "..", "..", "..");
 const apiOrigin = process.env.CABLE_API_ORIGIN ?? "http://127.0.0.1:2236";
 
-// CABLE_LOCAL_PLUGIN_UI=akasha 时，插件 UI 资源不再代理到远端，
+// CABLE_LOCAL_PLUGIN_UI=cable 时，插件 UI 资源不再代理到远端，
 // 改由本仓库 plugins/<id>/ 下的源码提供，便于本地改样式看远端数据。
 // 本地 message_ui.js 落后于远端版本（缺 slot 挂载），只拦截 stylesheet。
 const localPluginIds = (process.env.CABLE_LOCAL_PLUGIN_UI ?? "")
   .split(",").map((id) => id.trim()).filter(Boolean);
 const localPluginFiles: Record<string, Record<string, string>> = {
-  akasha: {
+  cable: {
     stylesheet: resolve(repoRoot, "plugins", "akasha", "message_ui.css"),
   },
 };

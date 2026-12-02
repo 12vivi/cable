@@ -26,7 +26,7 @@
    获取一次 scope；已有不相干 Root 的 scope 不得静默改选 stable，而是明确失败。
 3. 普通调用的选定 scope 是 stable，显式业务验证的 scope 是 candidate。candidate 仍使用独立数据、
    资源和 provider Root；本决定不把 candidate 变成正式执行 owner。
-4. binding 打开的是当前选定 scope 中实际提供的 service。Tool、Delivery、Akasha、Models 和其他
+4. binding 打开的是当前选定 scope 中实际提供的 service。Tool、Delivery、cable、Models 和其他
    领域继续由各自 owner 检查 descriptor、receipt、effect key、目标和兼容性。已开始的外部效果不能
    仅凭同名或 schema 猜测重试；无法证明原 provider 合同兼容时，沿现有 terminal interrupted/error
    语义收尾。

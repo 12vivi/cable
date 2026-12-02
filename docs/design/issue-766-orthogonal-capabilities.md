@@ -178,7 +178,7 @@ Bus 不再定义第二个 AttachmentKind，而是继续从原 import 路径导�
 路径统一返回已有退役响应 410。现行模型选择保持原接口与错误处理。
 
 Dashboard 的 Models HTTP 需要当前模块身份，不能被 Chat 或无 UI 客户端裸调用。
-程序化/Akasha 探针与 Harbor 配置改用现有 SDK 控制连接的 models/catalog、
+程序化/cable 探针与 Harbor 配置改用现有 SDK 控制连接的 models/catalog、
 models/command，通过显式 --control-endpoint 选择 UDS；无需聊天或 Dashboard bootstrap。
 管理写入失败不自动重试，保持 revision、Models 错误与 generation 作用域。
 
@@ -253,7 +253,7 @@ Cable 借鉴运行中实例与持久恢复的分工，保留自己的单 Root �
   │                                         │
   └─ 原指针、准入、业务结算                  └─ provider 捕获模型、内容、工具依赖
 
-计算 Fiber（Models、驱动、Akasha、Wake）
+计算 Fiber（Models、驱动、cable、Wake）
 └─ 可选 UI 子 Fiber ── UI 合同
 
 工具贡献者 ── Tools 注册表 ── 本次允许名单 ── 持久业务 binding
@@ -265,9 +265,9 @@ Cable 借鉴运行中实例与持久恢复的分工，保留自己的单 Root �
 1. `get/require` 只读取声明依赖或自身提供的服务。`borrow` 在一次有界调用中选择可选 provider 并保护其寿命，借得的服务不能在 scope 外调用；方法返回的独立句柄遵守自身寿命合同。Root 的宿主装配保留全局读取权限。
 2. ReplyProgram 在 apply 时捕获全部程序依赖；调用方 Context 只提供消息与状态写入授权。Conversation 的消息目录是启动依赖，模型目录只在校验显式选择时借用。来源提交使用同步 `SOURCE_CHANGED` 事件，保留输入与回复活动之间没有空闲窗口的语义。
 3. `Context.entrypoint` 为明确的同步/异步 callable 建立 owner scope。事件回调和 `spawn` 的执行同样取得实际 owner 许可。后台任务先取消并等待，再排空调用和逆序释放资源。需要跨任务移交或跨 yield 保持资源的既有 scope 仍保留，不代理任意对象或安装全局 task factory。
-4. Models、三个模型驱动、Akasha 与 Wake 的界面注册成为可选子 Fiber。名字只在同一父级内唯一；监控使用层级 path。计算资源、ModelsStore 路径和插件身份不变。
+4. Models、三个模型驱动、cable 与 Wake 的界面注册成为可选子 Fiber。名字只在同一父级内唯一；监控使用层级 path。计算资源、ModelsStore 路径和插件身份不变。
 5. Wake 从 Tools 公共目录按 `investigation_tools` 选择当前可用调查工具，默认仍为 recall_memory、web_fetch。决策工具仍是本次必需能力。选择写入原 Request.tools；恢复使用原 binding，不用当前配置重新选择。缺席的可选调查工具不阻止新 Wake；恢复中的已选工具缺失或不兼容仍明确失败。
-6. Akasha、Standard Web 和 Standard Tools 仅注册工具，删除无消费者的旧工具包服务。Reply 的工具搜索展示是临时可选能力。`tool-search.presentation.v2` 返回获授 view 和展示协议，替代 v1 的展示与独立工具包组合；没有搜索 provider 时使用原生展示。不保留旧 v1 适配层。
+6. cable、Standard Web 和 Standard Tools 仅注册工具，删除无消费者的旧工具包服务。Reply 的工具搜索展示是临时可选能力。`tool-search.presentation.v2` 返回获授 view 和展示协议，替代 v1 的展示与独立工具包组合；没有搜索 provider 时使用原生展示。不保留旧 v1 适配层。
 7. Tools、Models、Reply、Content、Context、Source、Turn、Delivery、Compaction、主动来源与客户端的共享 key/Protocol 统一声明；所有提供与消费方导入同一合同。ServiceKey 值类型不变型，异构图容器才使用 Any。R6 拒绝全仓同名重复声明和公共业务合同的裸 Any；R4 检查角色登记。能力目录由 `python scripts/plugin_boundary.py catalog` 从源码生成，不执行插件。
 8. Manager 的 Fiber 枚举、依赖闭包和局部 readiness 查询由 CompositionRoot 拥有。换代前沿固定 provider 边捕获消费者，换代后沿当前声明边核对就绪，未改安装提交和失败恢复语义。
 

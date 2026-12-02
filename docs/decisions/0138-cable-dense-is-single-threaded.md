@@ -1,4 +1,4 @@
-# 0138 · Akasha 的 dense 打分固定单线程 BLAS，学习检索不算模式补全
+# 0138 · cable 的 dense 打分固定单线程 BLAS，学习检索不算模式补全
 
 - 状态：accepted / implemented for review
 - 日期：2026-10-29

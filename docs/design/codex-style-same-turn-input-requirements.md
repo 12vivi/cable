@@ -46,9 +46,9 @@ completed turn 在一个 SessionDB 事务中按 ordinal 追加全部 U，随后�
 
 Mobile 中止动作和 `/stop` 只调用 `turn/interrupt`，把 active attempt 终结为 interrupted。它们不注入 user message、不伪装成 steer，也不自动启动下一 attempt。Mobile active 时无论草稿是否为空都只提供中止；草稿保留，中止收束后才允许发送。
 
-### STI-009 Akasha 使用显式多输入投影
+### STI-009 cable 使用显式多输入投影
 
-Akasha 对一个 completed logical interaction 建立一个学习样本：有序聚合全部 U，输出为 `A_final`。attempt checkpoint 不触发在线学习，也不进入离线 rebuild；在线与离线 builder 只从最终 transcript 的 `control_turn_id`、ordinal 和 terminal 标志重建。旧消息继续走明确的 legacy pair 兼容路径。
+cable 对一个 completed logical interaction 建立一个学习样本：有序聚合全部 U，输出为 `A_final`。attempt checkpoint 不触发在线学习，也不进入离线 rebuild；在线与离线 builder 只从最终 transcript 的 `control_turn_id`、ordinal 和 terminal 标志重建。旧消息继续走明确的 legacy pair 兼容路径。
 
 ### STI-010 失败和竞态不得丢输入或串 turn
 
@@ -76,8 +76,8 @@ fail-loud；不得改写或删除权威 turn/message 证据。
 3. 用户再次中止 E2；U3 创建 E3，模型看到 U1/U2 和 E1/E2 的完整已闭合工具事实。
 4. 只有 A_final 输出后 I1 completed；E1/E2/E3 各有独立 attempt ID。
 5. SessionDB 完成 transcript 为 `U1、U2、U3、A_final`，四条消息携带同一 interaction `control_turn_id`。
-6. Akasha 只建立一个 I1 节点，输入由 U1/U2/U3 确定性聚合，输出来自 A_final。
-7. 下一轮 U4 把 I1 当作一个历史单元；热窗口可见 I1 的全部 U、压缩摘要/最近工具后缀和 A_final，超出热窗口后由 Markdown consolidation 与 Akasha recall 提供派生语境，SessionDB 仍保留权威 transcript。
+6. cable 只建立一个 I1 节点，输入由 U1/U2/U3 确定性聚合，输出来自 A_final。
+7. 下一轮 U4 把 I1 当作一个历史单元；热窗口可见 I1 的全部 U、压缩摘要/最近工具后缀和 A_final，超出热窗口后由 Markdown consolidation 与 cable recall 提供派生语境，SessionDB 仍保留权威 transcript。
 
 ## 4. 非目标
 

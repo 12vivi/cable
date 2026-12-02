@@ -23,7 +23,7 @@ const { values } = parseArgs({
     candidate: { type: "boolean", default: false },
     plugins: {
       type: "string",
-      default: "shell-ui,conversation-ui,onboarding,akasha,models,computer",
+      default: "shell-ui,conversation-ui,onboarding,cable,models,computer",
     },
     bundles: { type: "string", default: "" },
   },
@@ -70,7 +70,7 @@ function readQuery(query) {
   if (plugin === "workspace_changes" && query.method === "turn.message")
     return Object.keys(payload).join() === "message_id";
   // plugins/akasha/plugin.py 的策略读取（单条与批量）与召回记录投影。
-  if (plugin === "akasha")
+  if (plugin === "cable")
     return (
       query.method === "scope.policy.get" || query.method === "scope.policy.list" || query.method === "recall.turn"
     );

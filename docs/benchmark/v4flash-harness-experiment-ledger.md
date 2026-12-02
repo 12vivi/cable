@@ -20,7 +20,7 @@
 | Model | `deepseek-v4-flash` |
 | Effort | `high` |
 | Context / max output | `1,000,000 / provider default`；H4 前 baseline 为 `8,192` |
-| Runtime | 完整 Akasic gateway，Akasha enabled |
+| Runtime | 完整 Akasic gateway，cable enabled |
 | 调用入口 | public Python SDK / control socket |
 | Agent / verifier timeout | `900s / task official value` |
 | Retention | Docker stop，不 delete；artifact 和 workspace 复制留证 |
@@ -77,7 +77,7 @@ agent setup，而不是 benchmark task 或 verifier。
   final response 560 chars。
 - 证据：`sessions.db/turns` 已在 `2026-07-30T03:49:23.792520Z` 提交 completed；
   同时 router 报 `SlowConsumerError`，SDK trace 缺少 `turn/completed`，driver 等待。
-- 现场：容器、原 trace、runtime stderr、Akasha workspace 和 11 份 LLM request
+- 现场：容器、原 trace、runtime stderr、cable workspace 和 11 份 LLM request
   snapshot 均保留。
 - 边界：该 attempt 不计分；3 并发 Gate 关闭。
 

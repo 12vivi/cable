@@ -102,7 +102,7 @@ Delivery/MCP 的无消费者接口和两个纯再导出模块。`DashboardContex
 当前 `agent/plugin_contracts/` 仍有 configuration、message、tools、turn_effects、ui；
 其中 `ui.messages.v1`、`ui.plugin.v1` 的声明仍在 Core，留待边界②迁出；
 #1213 收口的是注册与查询合同。消息、账本与部分执行合同仍在 Core。这是明确的剩余范围，不能视为最终 Core 已清空。
-更大范围插件类型扫描曾发现 Akasha、Channels、MCP、StableView、Telegram 的既有类型问题；
+更大范围插件类型扫描曾发现 cable、Channels、MCP、StableView、Telegram 的既有类型问题；
 本次只声明实际检查范围零错误，最终验收前还需处理这些问题。
 
 ## 状态与恢复
